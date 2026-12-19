@@ -216,7 +216,7 @@
       statusSync.textContent = "Sincronizando base com GitHub...";
 
       try {
-        const url = `https://github.com{USUARIO_GITHUB}/${REPO_GITHUB}/contents/dados.js`;
+        const url = `https://github.com${USUARIO_GITHUB}/${REPO_GITHUB}/contents/dados.js`;
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
         const resp = await fetch(url, { headers, cache: "no-store" });
         if (!resp.ok) throw new Error("Falha ao buscar");
@@ -252,7 +252,7 @@
       statusSync.textContent = "Enviando alteração para o GitHub...";
 
       try {
-        const url = `https://github.com{USUARIO_GITHUB}/${REPO_GITHUB}/contents/dados.js`;
+        const url = `https://github.com${USUARIO_GITHUB}/${REPO_GITHUB}/contents/dados.js`;
         const headers = {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
