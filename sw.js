@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dispositivos-v3';
+const CACHE_NAME = 'dispositivos-v4';
 const ARQUIVOS = ['./', './index.html', './dados.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
