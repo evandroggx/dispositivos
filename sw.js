@@ -1,5 +1,5 @@
 const CACHE_NAME = 'dispositivos-v1';
-const ARQUIVOS = ['./', './index.html', './manifest.json'];
+const ARQUIVOS = ['./', './index.html', './dados.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ARQUIVOS)));

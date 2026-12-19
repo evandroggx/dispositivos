@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0069d9">
   <title>Dispositivos e Modelos</title>
+  <link rel="manifest" href="manifest.json">
   <style>
     body { font-family: Arial, sans-serif; margin: 16px auto; padding: 0 10px; color: #222; max-width: 380px; }
     .abas { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
@@ -33,11 +35,14 @@
     .borne-linha input { margin-top: 0; flex: 1; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
     th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+    #statusSync { font-size: 12px; font-weight: bold; color: #0056b3; margin-bottom: 10px; }
   </style>
 </head>
 <body>
 
   <datalist id="listaTags"></datalist>
+
+  <div id="statusSync"></div>
 
   <div class="abas">
     <button type="button" class="aba-btn ativa" onclick="mudarAba('consulta', this)">Consultar</button>
@@ -95,11 +100,19 @@
     </div>
 
     <div class="box">
-      <label style="margin-top:0;">Backup e Restauração:</label>
-      <div class="linha" style="flex-wrap:wrap;">
-        <button type="button" class="btn btn-azul" onclick="exportarXls()">Exportar (.xls)</button>
-        <button type="button" class="btn" onclick="restaurarPadrao()">Restaurar Padrão</button>
+      <label style="margin-top:0;">Sincronização GitHub (Gravação):</label>
+      <input id="ghUsuario" placeholder="Usuário GitHub">
+      <input id="ghRepo" placeholder="Nome do Repositório">
+      <input id="ghToken" type="password" placeholder="Token GitHub (github_pat_...)">
+      <div class="linha" style="margin-top:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-azul" onclick="salvarConfigGithub()">Salvar Config</button>
+        <button type="button" class="btn" onclick="baixarDoGithub()">Atualizar Base</button>
       </div>
+    </div>
+
+    <div class="box">
+      <label style="margin-top:0;">Backup Excel:</label>
+      <button type="button" class="btn btn-azul" style="width:100%; margin-top:6px;" onclick="exportarXls()">Exportar (.xls)</button>
     </div>
   </div>
 
@@ -124,32 +137,15 @@
     </div>
   </div>
 
+  <script src="dados.js"></script>
   <script>
-    // BASE DE MODELOS SIMPLES: MODELO;BORNE1;BORNE2;BORNE3...
-    const TEXTO_MODELOS = `
-F2-JBSC-8;S1;S2;S3;S4;S5;S6;S7;S8;TIN;TOUT
-EJA530E;CAIXA
-YTA610;CAIXA
-ADMAG-AGX;CAIXA
-`;
-
-    // BASE DE DISPOSITIVOS SIMPLES: TAG;MODELO;LOCAL;CONEXAO1;CONEXAO2...
-    const TEXTO_DISPOSITIVOS = `
-PIT1500;EJA530E;FEL2;CJF100
-PIT1501;EJA530E;FEL2;CJF100
-TIT1500;YTA610;FEL2;CJF100
-TIT1501;YTA610;FEL2;CJF100
-FIT1500;ADMAG-AGX;FEL2;CJF100
-FIT1501;ADMAG-AGX;FEL2;CJF100
-LIT1500;EJA530E;FEL2;CJF101
-LIT1501;EJA530E;FEL2;CJF101
-LIT1502;EJA530E;FEL2;CJF101
-CJF100;F2-JBSC-8;FEL2;PIT1500;PIT1501;TIT1500;TIT1501;FIT1500;FIT1501;;;;
-CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
-`;
+    const USUARIO_GITHUB = "evandroggx";
+    const REPO_GITHUB = "dispositivos";
 
     const KEY_BASE = "pwa_disp_simples_v1";
     const KEY_MOD = "pwa_mod_simples_v1";
+    const KEY_GH = "pwa_gh_cfg_v1";
+
     let base = {};
     let modelos = {};
 
@@ -179,16 +175,126 @@ CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
       return obj;
     }
 
+    function gerarArquivoDadosJs() {
+      const linhasMod = Object.entries(modelos).map(([nome, bornes]) => [nome, ...bornes].join(";")).join("\n");
+      const linhasDisp = Object.entries(base).map(([tag, d]) => [tag, d.modelo, d.local, ...d.conexoes].join(";")).join("\n");
+      return `const TEXTO_MODELOS = \`\n${linhasMod}\n\`;\n\nconst TEXTO_DISPOSITIVOS = \`\n${linhasDisp}\n\`;\n`;
+    }
+
+    function obterConfigGithub() {
+      const salvo = JSON.parse(localStorage.getItem(KEY_GH) || "{}");
+      const cfg = {
+        usuario: salvo.usuario || USUARIO_GITHUB,
+        repo: salvo.repo || REPO_GITHUB,
+        token: salvo.token || ""
+      };
+      ghUsuario.value = cfg.usuario;
+      ghRepo.value = cfg.repo;
+      ghToken.value = cfg.token;
+      return cfg;
+    }
+
+    function salvarConfigGithub() {
+      const cfg = {
+        usuario: ghUsuario.value.trim(),
+        repo: ghRepo.value.trim(),
+        token: ghToken.value.trim()
+      };
+      localStorage.setItem(KEY_GH, JSON.stringify(cfg));
+      alert("Configuração salva!");
+      baixarDoGithub();
+    }
+
+    async function baixarDoGithub() {
+      const cfg = obterConfigGithub();
+      if (!cfg.usuario || !cfg.repo) return;
+
+      statusSync.style.color = "#0056b3";
+      statusSync.textContent = "Sincronizando base com GitHub...";
+
+      try {
+        const url = `https://github.com{cfg.usuario}/${cfg.repo}/contents/dados.js`;
+        const headers = cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {};
+        const resp = await fetch(url, { headers, cache: "no-store" });
+        if (!resp.ok) throw new Error("Falha ao buscar");
+
+        const json = await resp.json();
+        const conteudo = decodeURIComponent(escape(atob(json.content)));
+
+        const matchMod = conteudo.match(/TEXTO_MODELOS\s*=\s*`([\s\S]*?)`/);
+        const matchDisp = conteudo.match(/TEXTO_DISPOSITIVOS\s*=\s*`([\s\S]*?)`/);
+
+        if (matchMod) modelos = parseModelos(matchMod[1]);
+        if (matchDisp) base = parseDispositivos(matchDisp[1]);
+
+        localStorage.setItem(KEY_MOD, JSON.stringify(modelos));
+        localStorage.setItem(KEY_BASE, JSON.stringify(base));
+        atualizarTela();
+        limparCadastro();
+
+        statusSync.style.color = "#218838";
+        statusSync.textContent = "Base atualizada do GitHub!";
+        setTimeout(() => { statusSync.textContent = ""; }, 3000);
+      } catch (e) {
+        statusSync.style.color = "#666";
+        statusSync.textContent = "Modo offline (usando dados locais).";
+      }
+    }
+
+    async function enviarParaGithub() {
+      const cfg = obterConfigGithub();
+      if (!cfg.usuario || !cfg.repo || !cfg.token) {
+        statusSync.style.color = "#666";
+        statusSync.textContent = "Salvo no aparelho (configure o Token para enviar ao GitHub).";
+        return;
+      }
+
+      statusSync.style.color = "#0056b3";
+      statusSync.textContent = "Enviando alteração para o GitHub...";
+
+      try {
+        const url = `https://github.com{cfg.usuario}/${cfg.repo}/contents/dados.js`;
+        const headers = {
+          Authorization: `Bearer ${cfg.token}`,
+          "Content-Type": "application/json"
+        };
+
+        const getResp = await fetch(url, { headers, cache: "no-store" });
+        const getJson = getResp.ok ? await getResp.json() : {};
+
+        const novoTexto = gerarArquivoDadosJs();
+        const base64 = btoa(unescape(encodeURIComponent(novoTexto)));
+
+        const putResp = await fetch(url, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({
+            message: "Atualização de base via App",
+            content: base64,
+            sha: getJson.sha
+          })
+        });
+
+        if (!putResp.ok) throw new Error("Erro no PUT");
+        statusSync.style.color = "#218838";
+        statusSync.textContent = "Salvo no aparelho e atualizado no GitHub!";
+      } catch (e) {
+        statusSync.style.color = "#b00020";
+        statusSync.textContent = "Salvo no aparelho, mas falhou ao enviar ao GitHub.";
+      }
+    }
+
     function mudarAba(id, btn) {
       document.querySelectorAll(".secao, .aba-btn").forEach(el => el.classList.remove("ativa"));
       document.getElementById(id).classList.add("ativa");
       btn.classList.add("ativa");
     }
 
-    function salvarStorage() {
+    async function salvarStorage() {
       localStorage.setItem(KEY_BASE, JSON.stringify(base));
       localStorage.setItem(KEY_MOD, JSON.stringify(modelos));
       atualizarTela();
+      await enviarParaGithub();
     }
 
     function atualizarTela() {
@@ -227,8 +333,7 @@ CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
       const bornesModelo = modelos[d.modelo] || [];
 
       d.conexoes.forEach((valor, idx) => {
-        if (!valor) return; // Pula posições vazias (ex: bornes S7, S8 sem ligação)
-
+        if (!valor) return;
         const nomeBorne = bornesModelo[idx] || `CONEXÃO ${idx + 1}`;
 
         const card = document.createElement("div");
@@ -292,11 +397,10 @@ CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
       btnExcluir.style.display = "none";
     }
 
-    function salvarDispositivo() {
+    async function salvarDispositivo() {
       const t = cadTag.value.trim().toUpperCase();
       if (!t) return alert("Digite a TAG!");
 
-      // Salva exatamente na ordem das posições dos bornes do modelo
       const conexoes = Array.from(listaCamposConexao.querySelectorAll("input"))
         .map(inp => inp.value.trim().toUpperCase());
 
@@ -307,20 +411,19 @@ CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
       };
 
       limparCadastro();
-      salvarStorage();
-      alert(`Dispositivo ${t} salvo!`);
+      await salvarStorage();
     }
 
-    function excluirDispositivo() {
+    async function excluirDispositivo() {
       const t = cadTag.value.trim().toUpperCase();
       if (!t || !base[t]) return;
       if (!confirm(`Excluir ${t}?`)) return;
       delete base[t];
       limparCadastro();
-      salvarStorage();
+      await salvarStorage();
     }
 
-    function salvarModelo() {
+    async function salvarModelo() {
       const nome = modNome.value.trim().toUpperCase();
       const bornes = modBornes.value.split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
       if (!nome || bornes.length === 0) return alert("Preencha o nome do modelo e pelo menos um borne!");
@@ -328,9 +431,8 @@ CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
       modelos[nome] = bornes;
       modNome.value = "";
       modBornes.value = "";
-      salvarStorage();
+      await salvarStorage();
       gerarCamposDoModelo();
-      alert(`Modelo ${nome} salvo!`);
     }
 
     function editarModelo(nome) {
@@ -389,20 +491,18 @@ CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function restaurarPadrao() {
-      if (!confirm("Voltar todos os dispositivos e modelos para a base original?")) return;
-      localStorage.removeItem(KEY_BASE);
-      localStorage.removeItem(KEY_MOD);
-      iniciar();
-    }
-
-    function iniciar() {
+    async function iniciar() {
       const sBase = localStorage.getItem(KEY_BASE);
       const sMod = localStorage.getItem(KEY_MOD);
-      modelos = sMod ? JSON.parse(sMod) : parseModelos(TEXTO_MODELOS);
-      base = sBase ? JSON.parse(sBase) : parseDispositivos(TEXTO_DISPOSITIVOS);
+      modelos = sMod ? JSON.parse(sMod) : parseModelos(typeof TEXTO_MODELOS !== "undefined" ? TEXTO_MODELOS : "");
+      base = sBase ? JSON.parse(sBase) : parseDispositivos(typeof TEXTO_DISPOSITIVOS !== "undefined" ? TEXTO_DISPOSITIVOS : "");
       atualizarTela();
       limparCadastro();
+      await baixarDoGithub();
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
     iniciar();
