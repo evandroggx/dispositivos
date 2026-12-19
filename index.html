@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dispositivos e Modelos</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px auto; padding: 0 10px; color: #222; max-width: 380px; }
+    .abas { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+    .aba-btn { flex: 1; padding: 10px 4px; font-weight: bold; border: 1px solid #ccc; background: #f4f4f4; cursor: pointer; border-radius: 6px; font-size: 12px; }
+    .aba-btn.ativa { background: #0069d9; color: #fff; border-color: #0056b3; }
+    .secao { display: none; }
+    .secao.ativa { display: block; }
+    .box { background: #f4f4f4; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ddd; }
+    label { display: block; font-weight: bold; margin-top: 10px; font-size: 13px; }
+    input, select { width: 100%; padding: 9px; font-size: 14px; border: 1px solid #999; border-radius: 4px; box-sizing: border-box; margin-top: 4px; background: #fff; }
+    .linha { display: flex; gap: 6px; margin-top: 4px; align-items: center; }
+    .linha input { margin-top: 0; }
+    .btn { padding: 9px 12px; font-weight: bold; cursor: pointer; border-radius: 4px; border: 1px solid #999; background: #e9e9e9; font-size: 13px; }
+    .btn-azul { background: #0069d9; color: #fff; border-color: #0056b3; }
+    .btn-verde { background: #28a745; color: #fff; border-color: #1e7e34; }
+    .btn-vermelho { background: #dc3545; color: #fff; border-color: #b02a37; }
+    .cabecalho-tag { margin: 14px 0; padding: 12px; background: #e9ecef; border-left: 5px solid #0069d9; border-radius: 4px; }
+    .tag-titulo { font-weight: bold; font-size: 22px; }
+    .info-sub { font-size: 13px; color: #444; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+    .card { border: 1px solid #ccc; border-radius: 4px; padding: 6px 8px; background: #f9f9f9; display: flex; flex-direction: column; }
+    .card span { font-size: 11px; color: #555; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; }
+    .btn-con { padding: 8px 4px; font-size: 13px; font-weight: bold; border-radius: 4px; border: 1px solid #0056b3; background: #0069d9; color: #fff; cursor: pointer; }
+    .btn-con:disabled { border-color: #bbb; background: #e9ecef; color: #495057; cursor: default; }
+    .borne-linha { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .borne-nome { width: 85px; font-size: 12px; font-weight: bold; color: #333; background: #e2e6ea; padding: 8px 6px; border-radius: 4px; text-align: center; box-sizing: border-box; }
+    .borne-linha input { margin-top: 0; flex: 1; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+  </style>
+</head>
+<body>
+
+  <datalist id="listaTags"></datalist>
+
+  <div class="abas">
+    <button type="button" class="aba-btn ativa" onclick="mudarAba('consulta', this)">Consultar</button>
+    <button type="button" class="aba-btn" onclick="mudarAba('cadastro', this)">Dispositivos</button>
+    <button type="button" class="aba-btn" onclick="mudarAba('modelos', this)">Modelos</button>
+  </div>
+
+  <!-- ABA 1: CONSULTA -->
+  <div id="consulta" class="secao ativa">
+    <div class="box">
+      <label style="margin-top:0;">Dispositivo:</label>
+      <div class="linha">
+        <input id="pesquisaTag" list="listaTags" placeholder="Digite ou selecione a TAG..." autocomplete="off">
+        <button type="button" class="btn" onclick="pesquisaTag.value=''; pesquisaTag.focus();">Limpar</button>
+      </div>
+    </div>
+
+    <div class="cabecalho-tag">
+      <div class="tag-titulo" id="tagAtual">---</div>
+      <div class="info-sub" id="modeloAtual"></div>
+      <div class="info-sub" id="localAtual"></div>
+    </div>
+
+    <h3 id="tituloConexoes">Conexões</h3>
+    <div class="grid" id="gridConexoes"></div>
+  </div>
+
+  <!-- ABA 2: CADASTRO DE DISPOSITIVOS -->
+  <div id="cadastro" class="secao">
+    <div class="box">
+      <label style="margin-top:0;">Editar TAG existente:</label>
+      <div class="linha">
+        <input id="buscaEditar" list="listaTags" placeholder="Buscar TAG existente..." autocomplete="off">
+        <button type="button" class="btn" onclick="limparCadastro()">Novo</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <label style="margin-top:0;">TAG *</label>
+      <input id="cadTag" placeholder="Ex: CJF100">
+
+      <label>MODELO *</label>
+      <select id="cadModelo" onchange="gerarCamposDoModelo()"></select>
+
+      <label>LOCAL</label>
+      <input id="cadLocal" placeholder="Ex: FEL2">
+
+      <label style="margin-top:12px;">Conexões do Modelo:</label>
+      <div id="listaCamposConexao"></div>
+
+      <div class="linha" style="margin-top:14px;">
+        <button type="button" class="btn btn-verde" style="flex:1;" onclick="salvarDispositivo()">Salvar Dispositivo</button>
+        <button type="button" class="btn btn-vermelho" id="btnExcluir" style="display:none;" onclick="excluirDispositivo()">Excluir</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <label style="margin-top:0;">Backup e Restauração:</label>
+      <div class="linha" style="flex-wrap:wrap;">
+        <button type="button" class="btn btn-azul" onclick="exportarXls()">Exportar (.xls)</button>
+        <button type="button" class="btn" onclick="restaurarPadrao()">Restaurar Padrão</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 3: CADASTRO DE MODELOS -->
+  <div id="modelos" class="secao">
+    <div class="box">
+      <label style="margin-top:0;">Nome do Modelo *</label>
+      <input id="modNome" placeholder="Ex: F2-JBSC-8">
+
+      <label>Nomes das Conexões / Bornes (separe por vírgula) *</label>
+      <input id="modBornes" placeholder="Ex: S1, S2, S3, S4, S5, S6, S7, S8, TIN, TOUT">
+
+      <button type="button" class="btn btn-verde" style="width:100%; margin-top:12px;" onclick="salvarModelo()">Salvar Modelo</button>
+    </div>
+
+    <div class="box">
+      <label style="margin-top:0;">Modelos Cadastrados:</label>
+      <table>
+        <thead><tr><th>Modelo</th><th>Bornes</th><th></th></tr></thead>
+        <tbody id="tabelaModelos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // BASE DE MODELOS SIMPLES: MODELO;BORNE1;BORNE2;BORNE3...
+    const TEXTO_MODELOS = `
+F2-JBSC-8;S1;S2;S3;S4;S5;S6;S7;S8;TIN;TOUT
+EJA530E;CAIXA
+YTA610;CAIXA
+ADMAG-AGX;CAIXA
+`;
+
+    // BASE DE DISPOSITIVOS SIMPLES: TAG;MODELO;LOCAL;CONEXAO1;CONEXAO2...
+    const TEXTO_DISPOSITIVOS = `
+PIT1500;EJA530E;FEL2;CJF100
+PIT1501;EJA530E;FEL2;CJF100
+TIT1500;YTA610;FEL2;CJF100
+TIT1501;YTA610;FEL2;CJF100
+FIT1500;ADMAG-AGX;FEL2;CJF100
+FIT1501;ADMAG-AGX;FEL2;CJF100
+LIT1500;EJA530E;FEL2;CJF101
+LIT1501;EJA530E;FEL2;CJF101
+LIT1502;EJA530E;FEL2;CJF101
+CJF100;F2-JBSC-8;FEL2;PIT1500;PIT1501;TIT1500;TIT1501;FIT1500;FIT1501;;;;
+CJF101;F2-JBSC-8;FEL2;LIT1500;LIT1501;LIT1502;;;;;;;
+`;
+
+    const KEY_BASE = "pwa_disp_simples_v1";
+    const KEY_MOD = "pwa_mod_simples_v1";
+    let base = {};
+    let modelos = {};
+
+    function parseModelos(texto) {
+      const obj = {};
+      texto.split(/\r?\n/).filter(Boolean).forEach(linha => {
+        const [nome, ...bornes] = linha.split(";");
+        if (nome.trim()) {
+          obj[nome.trim().toUpperCase()] = bornes.map(b => b.trim().toUpperCase()).filter(Boolean);
+        }
+      });
+      return obj;
+    }
+
+    function parseDispositivos(texto) {
+      const obj = {};
+      texto.split(/\r?\n/).filter(Boolean).forEach(linha => {
+        const [tag, modelo = "", local = "", ...conexoes] = linha.split(";");
+        if (tag.trim()) {
+          obj[tag.trim().toUpperCase()] = {
+            modelo: modelo.trim().toUpperCase(),
+            local: local.trim().toUpperCase(),
+            conexoes: conexoes.map(c => c.trim().toUpperCase())
+          };
+        }
+      });
+      return obj;
+    }
+
+    function mudarAba(id, btn) {
+      document.querySelectorAll(".secao, .aba-btn").forEach(el => el.classList.remove("ativa"));
+      document.getElementById(id).classList.add("ativa");
+      btn.classList.add("ativa");
+    }
+
+    function salvarStorage() {
+      localStorage.setItem(KEY_BASE, JSON.stringify(base));
+      localStorage.setItem(KEY_MOD, JSON.stringify(modelos));
+      atualizarTela();
+    }
+
+    function atualizarTela() {
+      const tags = Object.keys(base);
+      listaTags.innerHTML = tags.map(t => `<option value="${t}">`).join("");
+
+      const listaMod = Object.keys(modelos);
+      const modSelecionado = cadModelo.value;
+      cadModelo.innerHTML = listaMod.map(m => `<option value="${m}">${m}</option>`).join("");
+      if (listaMod.includes(modSelecionado)) cadModelo.value = modSelecionado;
+
+      tabelaModelos.innerHTML = Object.entries(modelos).map(([nome, bornes]) => `
+        <tr>
+          <td><b>${nome}</b></td>
+          <td>${bornes.join(", ")}</td>
+          <td>
+            <button type="button" class="btn" style="padding:3px 6px;" onclick="editarModelo('${nome}')">Editar</button>
+          </td>
+        </tr>
+      `).join("");
+
+      if (tags.length && !base[pesquisaTag.value]) pesquisaTag.value = tags[0];
+      renderizarDispositivo(pesquisaTag.value);
+    }
+
+    function renderizarDispositivo(tag) {
+      const d = base[tag];
+      tagAtual.textContent = tag || "---";
+      modeloAtual.innerHTML = (d && d.modelo) ? `<strong>MODELO:</strong> ${d.modelo}` : "";
+      localAtual.innerHTML = (d && d.local) ? `<strong>LOCAL:</strong> ${d.local}` : "";
+      tituloConexoes.textContent = tag ? `Conexões (${tag})` : "Conexões";
+
+      gridConexoes.innerHTML = "";
+      if (!d) return;
+
+      const bornesModelo = modelos[d.modelo] || [];
+
+      d.conexoes.forEach((valor, idx) => {
+        if (!valor) return; // Pula posições vazias (ex: bornes S7, S8 sem ligação)
+
+        const nomeBorne = bornesModelo[idx] || `CONEXÃO ${idx + 1}`;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<span>${nomeBorne}</span>`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-con";
+        btn.textContent = valor;
+        btn.disabled = !base[valor];
+        if (base[valor]) {
+          btn.onclick = () => {
+            pesquisaTag.value = valor;
+            renderizarDispositivo(valor);
+          };
+        }
+
+        card.appendChild(btn);
+        gridConexoes.appendChild(card);
+      });
+    }
+
+    pesquisaTag.oninput = () => {
+      const val = pesquisaTag.value.trim().toUpperCase();
+      if (base[val]) {
+        pesquisaTag.value = val;
+        renderizarDispositivo(val);
+      }
+    };
+
+    function gerarCamposDoModelo(arrayValores = []) {
+      const mod = cadModelo.value;
+      const bornes = modelos[mod] || [];
+      listaCamposConexao.innerHTML = bornes.map((b, idx) => `
+        <div class="borne-linha">
+          <div class="borne-nome">${b}</div>
+          <input list="listaTags" placeholder="TAG..." value="${arrayValores[idx] || ""}">
+        </div>
+      `).join("");
+    }
+
+    buscaEditar.oninput = () => {
+      const val = buscaEditar.value.trim().toUpperCase();
+      if (base[val]) {
+        buscaEditar.value = val;
+        const d = base[val];
+        cadTag.value = val;
+        if (modelos[d.modelo]) cadModelo.value = d.modelo;
+        cadLocal.value = d.local;
+        gerarCamposDoModelo(d.conexoes);
+        btnExcluir.style.display = "block";
+      }
+    };
+
+    function limparCadastro() {
+      buscaEditar.value = "";
+      cadTag.value = "";
+      cadLocal.value = "";
+      gerarCamposDoModelo();
+      btnExcluir.style.display = "none";
+    }
+
+    function salvarDispositivo() {
+      const t = cadTag.value.trim().toUpperCase();
+      if (!t) return alert("Digite a TAG!");
+
+      // Salva exatamente na ordem das posições dos bornes do modelo
+      const conexoes = Array.from(listaCamposConexao.querySelectorAll("input"))
+        .map(inp => inp.value.trim().toUpperCase());
+
+      base[t] = {
+        modelo: cadModelo.value,
+        local: cadLocal.value.trim().toUpperCase(),
+        conexoes
+      };
+
+      limparCadastro();
+      salvarStorage();
+      alert(`Dispositivo ${t} salvo!`);
+    }
+
+    function excluirDispositivo() {
+      const t = cadTag.value.trim().toUpperCase();
+      if (!t || !base[t]) return;
+      if (!confirm(`Excluir ${t}?`)) return;
+      delete base[t];
+      limparCadastro();
+      salvarStorage();
+    }
+
+    function salvarModelo() {
+      const nome = modNome.value.trim().toUpperCase();
+      const bornes = modBornes.value.split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+      if (!nome || bornes.length === 0) return alert("Preencha o nome do modelo e pelo menos um borne!");
+
+      modelos[nome] = bornes;
+      modNome.value = "";
+      modBornes.value = "";
+      salvarStorage();
+      gerarCamposDoModelo();
+      alert(`Modelo ${nome} salvo!`);
+    }
+
+    function editarModelo(nome) {
+      modNome.value = nome;
+      modBornes.value = modelos[nome].join(", ");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function exportarXls() {
+      const maxConexoes = Math.max(0, ...Object.values(base).map(d => d.conexoes.length));
+
+      let cabecalho = "<tr><th>TAG</th><th>MODELO</th><th>LOCAL</th>";
+      for (let i = 1; i <= maxConexoes; i++) {
+        cabecalho += `<th>CONEXAO ${i}</th>`;
+      }
+      cabecalho += "</tr>";
+
+      const linhas = Object.entries(base).map(([t, d]) => {
+        let celulas = `<td>${t}</td><td>${d.modelo}</td><td>${d.local}</td>`;
+        for (let i = 0; i < maxConexoes; i++) {
+          celulas += `<td>${d.conexoes[i] || ""}</td>`;
+        }
+        return `<tr>${celulas}</tr>`;
+      }).join("");
+
+      const htmlExcel = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="UTF-8"></head>
+        <body><table border="1">${cabecalho}${linhas}</table></body>
+        </html>`;
+
+      const agora = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const dataHora = `${agora.getFullYear()}${pad(agora.getMonth() + 1)}${pad(agora.getDate())}_${pad(agora.getHours())}${pad(agora.getMinutes())}${pad(agora.getSeconds())}`;
+      const nomeArquivo = `base_${dataHora}.xls`;
+
+      const blob = new Blob([htmlExcel], { type: "application/vnd.ms-excel" });
+      const arquivo = new File([blob], nomeArquivo, { type: "application/vnd.ms-excel" });
+
+      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+        try {
+          await navigator.share({ files: [arquivo], title: "Backup Dispositivos" });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function restaurarPadrao() {
+      if (!confirm("Voltar todos os dispositivos e modelos para a base original?")) return;
+      localStorage.removeItem(KEY_BASE);
+      localStorage.removeItem(KEY_MOD);
+      iniciar();
+    }
+
+    function iniciar() {
+      const sBase = localStorage.getItem(KEY_BASE);
+      const sMod = localStorage.getItem(KEY_MOD);
+      modelos = sMod ? JSON.parse(sMod) : parseModelos(TEXTO_MODELOS);
+      base = sBase ? JSON.parse(sBase) : parseDispositivos(TEXTO_DISPOSITIVOS);
+      atualizarTela();
+      limparCadastro();
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
