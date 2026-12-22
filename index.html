@@ -170,7 +170,14 @@
             }
             atualizarStatusUI();
           })
-          .catch(() => atualizarStatusUI());
+          .catch(erro => {
+            document.getElementById('loading').innerText = 'Erro ao conectar com a planilha. Verifique a API_URL e permissões.';
+            document.getElementById('tela-consultar').style.display = 'block';
+            atualizarStatusUI();
+          });
+      } else {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('tela-consultar').style.display = 'block';
       }
     }
 
