@@ -123,15 +123,23 @@
         atualizarStatusUI();
         return;
       }
+
       atualizarStatusUI();
       while (filaPendente.length > 0) {
         const item = filaPendente[0];
         try {
-          await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
-          filaPendente.shift();
+          // O segredo é enviar como text/plain para o Google Apps Script aceitar sem bloqueio CORS
+          await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(item)
+          });
+          
+          filaPendente.shift(); // Remove da fila após sucesso
           localStorage.setItem('fila_sync', JSON.stringify(filaPendente));
         } catch (err) {
-          break;
+          console.error("Erro ao sincronizar:", err);
+          break; // Para o loop se realmente estiver sem rede
         }
       }
       carregarBanco();
