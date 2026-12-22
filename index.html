@@ -47,7 +47,8 @@
     <div class="box">
       <label>Dispositivo:</label>
       <div class="row">
-        <input type="text" id="busca" placeholder="Digite o código (ex: CJF100)" oninput="buscarDispositivo()" />
+        <input type="text" id="busca" list="sugestoes-dispositivos" placeholder="Selecione ou digite (ex: CJF100)" oninput="buscarDispositivo()" />
+        <datalist id="sugestoes-dispositivos"></datalist>
         <button class="btn btn-sec" onclick="limparBusca()">Limpar</button>
       </div>
     </div>
@@ -270,7 +271,15 @@
 
       const listaDisp = document.getElementById('lista-dispositivos');
       listaDisp.innerHTML = '';
+      
+      // Limpa a lista suspensa de sugestões
+      const datalistDisp = document.getElementById('sugestoes-dispositivos');
+      datalistDisp.innerHTML = '';
+
       db.dispositivos.forEach(d => {
+        // Adiciona o dispositivo como opção na lista suspensa
+        datalistDisp.innerHTML += `<option value="${d.dispositivo}">${d.modelo} - ${d.local}</option>`;
+
         listaDisp.innerHTML += `
           <div class="list-item" onclick="abrirDoHistorico('${d.dispositivo}')" style="cursor:pointer;">
             <div><strong>${d.dispositivo}</strong><br><small>${d.modelo} - ${d.local}</small></div>
