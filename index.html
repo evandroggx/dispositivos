@@ -1,510 +1,321 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0069d9">
-  <title>Dispositivos e Modelos</title>
-  <link rel="manifest" href="manifest.json">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão de Conexões</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0066cc" />
   <style>
-    body { font-family: Arial, sans-serif; margin: 16px auto; padding: 0 10px; color: #222; max-width: 380px; }
-    .abas { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
-    .aba-btn { flex: 1; padding: 10px 4px; font-weight: bold; border: 1px solid #ccc; background: #f4f4f4; cursor: pointer; border-radius: 6px; font-size: 12px; }
-    .aba-btn.ativa { background: #0069d9; color: #fff; border-color: #0056b3; }
-    .secao { display: none; }
-    .secao.ativa { display: block; }
-    .box { background: #f4f4f4; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ddd; }
-    label { display: block; font-weight: bold; margin-top: 10px; font-size: 13px; }
-    input, select { width: 100%; padding: 9px; font-size: 14px; border: 1px solid #999; border-radius: 4px; box-sizing: border-box; margin-top: 4px; background: #fff; }
-    .linha { display: flex; gap: 6px; margin-top: 4px; align-items: center; }
-    .linha input { margin-top: 0; }
-    .btn { padding: 9px 12px; font-weight: bold; cursor: pointer; border-radius: 4px; border: 1px solid #999; background: #e9e9e9; font-size: 13px; }
-    .btn-azul { background: #0069d9; color: #fff; border-color: #0056b3; }
-    .btn-verde { background: #28a745; color: #fff; border-color: #1e7e34; }
-    .btn-vermelho { background: #dc3545; color: #fff; border-color: #b02a37; }
-    .cabecalho-tag { margin: 14px 0; padding: 12px; background: #e9ecef; border-left: 5px solid #0069d9; border-radius: 4px; }
-    .tag-titulo { font-weight: bold; font-size: 22px; }
-    .info-sub { font-size: 13px; color: #444; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-    .card { border: 1px solid #ccc; border-radius: 4px; padding: 6px 8px; background: #f9f9f9; display: flex; flex-direction: column; }
-    .card span { font-size: 11px; color: #555; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; }
-    .btn-con { padding: 8px 4px; font-size: 13px; font-weight: bold; border-radius: 4px; border: 1px solid #0056b3; background: #0069d9; color: #fff; cursor: pointer; }
-    .btn-con:disabled { border-color: #bbb; background: #e9ecef; color: #495057; cursor: default; }
-    .borne-linha { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-    .borne-nome { width: 85px; font-size: 12px; font-weight: bold; color: #333; background: #e2e6ea; padding: 8px 6px; border-radius: 4px; text-align: center; box-sizing: border-box; }
-    .borne-linha input { margin-top: 0; flex: 1; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
-    #statusSync { font-size: 12px; font-weight: bold; color: #0056b3; margin-bottom: 10px; }
-    .rodape-admin { margin-top: 30px; text-align: center; border-top: 1px solid #eee; padding-top: 12px; }
-    .link-discreto { background: none; border: none; color: #777; font-size: 12px; text-decoration: underline; cursor: pointer; }
+    body { font-family: Arial, sans-serif; background: #fff; margin: 16px; color: #222; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab { flex: 1; padding: 12px 6px; border: 1px solid #ccc; border-radius: 6px; background: #f8f9fa; font-weight: bold; cursor: pointer; text-align: center; font-size: 14px; }
+    .tab.active { background: #0066cc; color: white; border-color: #0066cc; }
+    .box { border: 1px solid #ddd; border-radius: 8px; padding: 12px; background: #f8f9fa; margin-bottom: 16px; }
+    .box label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 13px; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    input, select { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; width: 100%; box-sizing: border-box; }
+    .btn { padding: 10px 16px; border: none; border-radius: 6px; background: #0066cc; color: white; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn-sec { background: #e9ecef; color: #222; border: 1px solid #ccc; }
+    .info-card { background: #e9ecef; border-left: 6px solid #0066cc; border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+    .info-card h2 { margin: 0 0 8px 0; font-size: 24px; }
+    .info-card p { margin: 4px 0; color: #555; font-weight: bold; font-size: 14px; }
+    .grid-conexoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .slot-card { border: 1px solid #ddd; border-radius: 8px; padding: 10px; background: #f8f9fa; }
+    .slot-card span { display: block; font-size: 12px; font-weight: bold; color: #666; margin-bottom: 6px; }
+    .btn-tag { width: 100%; padding: 10px 4px; background: #0066cc; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; word-break: break-word; }
+    .btn-tag.vazio { background: #6c757d; }
+    .list-item { padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+    .status-msg { text-align: center; color: #666; font-size: 14px; padding: 10px; }
   </style>
 </head>
 <body>
 
-  <datalist id="listaTags"></datalist>
-
-  <div id="statusSync"></div>
-
-  <div class="abas" id="barraAbas" style="display:none;">
-    <button type="button" class="aba-btn ativa" id="btnAbaConsulta" onclick="mudarAba('consulta', this)">Consultar</button>
-    <button type="button" class="aba-btn" onclick="mudarAba('cadastro', this)">Dispositivos</button>
-    <button type="button" class="aba-btn" onclick="mudarAba('modelos', this)">Modelos</button>
+  <div id="barra-status" style="background:#198754; color:white; text-align:center; padding:6px; font-size:12px; font-weight:bold; border-radius:4px; margin-bottom:10px;">
+    Iniciando...
   </div>
 
-  <!-- ABA 1: CONSULTA -->
-  <div id="consulta" class="secao ativa">
+  <div class="tabs">
+    <div class="tab active" id="tab-consultar" onclick="mudarAba('consultar')">Consultar</div>
+    <div class="tab" id="tab-dispositivos" onclick="mudarAba('dispositivos')">Dispositivos</div>
+    <div class="tab" id="tab-modelos" onclick="mudarAba('modelos')">Modelos</div>
+  </div>
+
+  <div id="loading" class="status-msg">Sincronizando com a planilha...</div>
+
+  <div id="tela-consultar" style="display:none;">
     <div class="box">
-      <label style="margin-top:0;">Dispositivo:</label>
-      <div class="linha">
-        <input id="pesquisaTag" list="listaTags" placeholder="Digite ou selecione a TAG..." autocomplete="off">
-        <button type="button" class="btn" onclick="pesquisaTag.value=''; pesquisaTag.focus();">Limpar</button>
+      <label>Dispositivo:</label>
+      <div class="row">
+        <input type="text" id="busca" placeholder="Digite o código (ex: CJF100)" oninput="buscarDispositivo()" />
+        <button class="btn btn-sec" onclick="limparBusca()">Limpar</button>
       </div>
     </div>
 
-    <div class="cabecalho-tag">
-      <div class="tag-titulo" id="tagAtual">---</div>
-      <div class="info-sub" id="modeloAtual"></div>
-      <div class="info-sub" id="localAtual"></div>
-    </div>
-
-    <h3 id="tituloConexoes">Conexões</h3>
-    <div class="grid" id="gridConexoes"></div>
-
-    <div class="rodape-admin">
-      <button type="button" class="link-discreto" id="btnToggleAdmin" onclick="painelLogin.style.display = painelLogin.style.display === 'none' ? 'block' : 'none'">Área Admin</button>
-      <div id="painelLogin" class="box" style="display:none; text-align:left; margin-top:10px;">
-        <label style="margin-top:0;">Token GitHub para liberar edição:</label>
-        <input id="inputLoginToken" type="password" placeholder="Cole seu Token (github_pat_...)">
-        <div class="linha" style="margin-top:8px;">
-          <button type="button" class="btn btn-azul" style="flex:1;" onclick="fazerLoginAdmin()">Liberar Edição</button>
-          <button type="button" class="btn btn-vermelho" id="btnSairAdmin" style="display:none;" onclick="sairAdmin()">Bloquear</button>
-        </div>
+    <div id="resultado" style="display:none;">
+      <div class="info-card">
+        <h2 id="res-nome"></h2>
+        <p>MODELO: <span id="res-modelo"></span></p>
+        <p>LOCAL: <span id="res-local"></span></p>
       </div>
+
+      <h3>Conexões (<span id="res-titulo-con"></span>)</h3>
+      <div class="grid-conexoes" id="grid-slots"></div>
     </div>
   </div>
 
-  <!-- ABA 2: CADASTRO DE DISPOSITIVOS -->
-  <div id="cadastro" class="secao">
+  <div id="tela-dispositivos" style="display:none;">
     <div class="box">
-      <label style="margin-top:0;">Editar TAG existente:</label>
-      <div class="linha">
-        <input id="buscaEditar" list="listaTags" placeholder="Buscar TAG existente..." autocomplete="off">
-        <button type="button" class="btn" onclick="limparCadastro()">Novo</button>
-      </div>
+      <label>Cadastrar Novo Dispositivo</label>
+      <div class="row"><input type="text" id="novo-disp-nome" placeholder="Nome (ex: CJF101)" /></div>
+      <div class="row"><select id="novo-disp-modelo"></select></div>
+      <div class="row"><input type="text" id="novo-disp-local" placeholder="Local (ex: FEL2)" /></div>
+      <button class="btn" style="width:100%" onclick="salvarDispositivo()">Salvar Dispositivo</button>
     </div>
-
-    <div class="box">
-      <label style="margin-top:0;">TAG *</label>
-      <input id="cadTag" placeholder="Ex: CJF100">
-
-      <label>MODELO *</label>
-      <select id="cadModelo" onchange="gerarCamposDoModelo()"></select>
-
-      <label>LOCAL</label>
-      <input id="cadLocal" placeholder="Ex: FEL2">
-
-      <label style="margin-top:12px;">Conexões do Modelo:</label>
-      <div id="listaCamposConexao"></div>
-
-      <div class="linha" style="margin-top:14px;">
-        <button type="button" class="btn btn-verde" style="flex:1;" onclick="salvarDispositivo()">Salvar Dispositivo</button>
-        <button type="button" class="btn btn-vermelho" id="btnExcluir" style="display:none;" onclick="excluirDispositivo()">Excluir</button>
-      </div>
-    </div>
-
-    <div class="box">
-      <label style="margin-top:0;">Backup Excel:</label>
-      <button type="button" class="btn btn-azul" style="width:100%; margin-top:6px;" onclick="exportarXls()">Exportar (.xls)</button>
-    </div>
+    <div id="lista-dispositivos"></div>
   </div>
 
-  <!-- ABA 3: CADASTRO DE MODELOS -->
-  <div id="modelos" class="secao">
+  <div id="tela-modelos" style="display:none;">
     <div class="box">
-      <label style="margin-top:0;">Nome do Modelo *</label>
-      <input id="modNome" placeholder="Ex: F2-JBSC-8">
-
-      <label>Nomes das Conexões / Bornes (separe por vírgula) *</label>
-      <input id="modBornes" placeholder="Ex: S1, S2, S3, S4, S5, S6, S7, S8, TIN, TOUT">
-
-      <button type="button" class="btn btn-verde" style="width:100%; margin-top:12px;" onclick="salvarModelo()">Salvar Modelo</button>
+      <label>Cadastrar Novo Modelo</label>
+      <div class="row">
+        <input type="text" id="novo-mod-nome" placeholder="Modelo (ex: F2-JBSC-8)" />
+        <input type="number" id="novo-mod-qtd" placeholder="Qtd (ex: 8)" style="max-width:100px;" />
+      </div>
+      <div class="row">
+        <input type="text" id="novo-mod-desc" placeholder="Descrições separadas por vírgula (S1, S2, S3...)" />
+      </div>
+      <button class="btn" style="width:100%" onclick="salvarModelo()">Salvar Modelo</button>
     </div>
-
-    <div class="box">
-      <label style="margin-top:0;">Modelos Cadastrados:</label>
-      <table>
-        <thead><tr><th>Modelo</th><th>Bornes</th><th></th></tr></thead>
-        <tbody id="tabelaModelos"></tbody>
-      </table>
-    </div>
+    <div id="lista-modelos"></div>
   </div>
-  <script src="dados.js"></script>
+
   <script>
-    const USUARIO_GITHUB = "evandroggx";
-    const REPO_GITHUB = "dispositivos";
+    const API_URL = "https://script.googleusercontent.com/macros/echo?user_content_key=AYwcFuo1PlfnGRw7VvrrtnBGNGXzaIWiEgUUmKF10J5gVqx7zfZlLkZF3oq9wy8ccT8lcG9L6R4RJDuH9TirXJ_akha69UL_cweqxSx_TDqeVm1RKnsisAQBB7uvO0LYBQ3O1jVRFlBr3PfF8j8sUu9R49gFUW3YQM09Yx9tl94hhrVWNxRuehPXyMYKqULbZOSCInyMeLNS-6U5pFnom9v3SIf_aO5gh-p9JfqWi4yt4rZDoJZpW7j8-bhSspEjF63ycv5pXoOf-_PbdIGe_cPC1gz5qKP3kQ&lib=MD5soXabLaFvYOXP1ChtrJgPLmkY82sKV";
 
-    const KEY_BASE = "pwa_disp_simples_v1";
-    const KEY_MOD = "pwa_mod_simples_v1";
-    const KEY_TOKEN = "pwa_gh_token_v1";
-
-    let base = {};
-    let modelos = {};
-
-    function parseModelos(texto) {
-      const obj = {};
-      texto.split(/\r?\n/).filter(Boolean).forEach(linha => {
-        const [nome, ...bornes] = linha.split(";");
-        if (nome.trim()) {
-          obj[nome.trim().toUpperCase()] = bornes.map(b => b.trim().toUpperCase()).filter(Boolean);
-        }
-      });
-      return obj;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
     }
 
-    function parseDispositivos(texto) {
-      const obj = {};
-      texto.split(/\r?\n/).filter(Boolean).forEach(linha => {
-        const [tag, modelo = "", local = "", ...conexoes] = linha.split(";");
-        if (tag.trim()) {
-          obj[tag.trim().toUpperCase()] = {
-            modelo: modelo.trim().toUpperCase(),
-            local: local.trim().toUpperCase(),
-            conexoes: conexoes.map(c => c.trim().toUpperCase())
-          };
-        }
-      });
-      return obj;
-    }
+    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [] };
+    let filaPendente = JSON.parse(localStorage.getItem('fila_sync')) || [];
 
-    function gerarArquivoDadosJs() {
-      const linhasMod = Object.entries(modelos).map(([nome, bornes]) => [nome, ...bornes].join(";")).join("\n");
-      const linhasDisp = Object.entries(base).map(([tag, d]) => [tag, d.modelo, d.local, ...d.conexoes].join(";")).join("\n");
-      return `const TEXTO_MODELOS = \`\n${linhasMod}\n\`;\n\nconst TEXTO_DISPOSITIVOS = \`\n${linhasDisp}\n\`;\n`;
-    }
-
-    function verificarPermissaoAdmin() {
-      const token = localStorage.getItem(KEY_TOKEN) || "";
-      const temToken = token.trim() !== "";
-      barraAbas.style.display = temToken ? "flex" : "none";
-      btnSairAdmin.style.display = temToken ? "inline-block" : "none";
-      btnToggleAdmin.textContent = temToken ? "Configurar Token / Bloquear" : "Área Admin";
-      if (temToken) inputLoginToken.value = token;
-      return token;
-    }
-
-    async function fazerLoginAdmin() {
-      const token = inputLoginToken.value.trim();
-      if (!token) return alert("Cole um Token válido do GitHub.");
-      localStorage.setItem(KEY_TOKEN, token);
-      verificarPermissaoAdmin();
-      painelLogin.style.display = "none";
-      await baixarDoGithub();
-    }
-
-    function sairAdmin() {
-      localStorage.removeItem(KEY_TOKEN);
-      inputLoginToken.value = "";
-      verificarPermissaoAdmin();
-      mudarAba("consulta", btnAbaConsulta);
-      painelLogin.style.display = "none";
-    }
-
-    async function baixarDoGithub() {
-      const token = localStorage.getItem(KEY_TOKEN) || "";
-      statusSync.style.color = "#0056b3";
-      statusSync.textContent = "Sincronizando base com GitHub...";
-
-      try {
-        const url = `https://github.com/${USUARIO_GITHUB}/${REPO_GITHUB}/contents/dados.js`;
-        const headers = token ? { Authorization: `Bearer ${token}` } : {};
-        const resp = await fetch(url, { headers, cache: "no-store" });
-        if (!resp.ok) throw new Error("Falha ao buscar");
-
-        const json = await resp.json();
-        const conteudo = decodeURIComponent(escape(atob(json.content)));
-
-        const matchMod = conteudo.match(/TEXTO_MODELOS\s*=\s*`([\s\S]*?)`/);
-        const matchDisp = conteudo.match(/TEXTO_DISPOSITIVOS\s*=\s*`([\s\S]*?)`/);
-
-        if (matchMod) modelos = parseModelos(matchMod[1]);
-        if (matchDisp) base = parseDispositivos(matchDisp[1]);
-
-        localStorage.setItem(KEY_MOD, JSON.stringify(modelos));
-        localStorage.setItem(KEY_BASE, JSON.stringify(base));
-        atualizarTela();
-        limparCadastro();
-
-        statusSync.style.color = "#218838";
-        statusSync.textContent = "Base atualizada do GitHub!";
-        setTimeout(() => { statusSync.textContent = ""; }, 3000);
-      } catch (e) {
-        statusSync.style.color = "#666";
-        statusSync.textContent = "Modo offline (usando dados locais).";
+    function atualizarStatusUI() {
+      const barra = document.getElementById('barra-status');
+      if (!navigator.onLine) {
+        barra.style.background = '#dc3545';
+        barra.style.color = '#fff';
+        barra.innerText = `Modo Offline (${filaPendente.length} alterações aguardando sinal)`;
+      } else if (filaPendente.length > 0) {
+        barra.style.background = '#ffc107';
+        barra.style.color = '#000';
+        barra.innerText = `Sincronizando ${filaPendente.length} alterações...`;
+      } else {
+        barra.style.background = '#198754';
+        barra.style.color = '#fff';
+        barra.innerText = 'Online - Dados atualizados';
       }
     }
 
-    async function enviarParaGithub() {
-      const token = localStorage.getItem(KEY_TOKEN) || "";
-      if (!token) return;
-
-      statusSync.style.color = "#0056b3";
-      statusSync.textContent = "Enviando alteração para o GitHub...";
-
-      try {
-        const url = `https://github.com/${USUARIO_GITHUB}/${REPO_GITHUB}/contents/dados.js`;
-        const headers = {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        };
-
-        const getResp = await fetch(url, { headers, cache: "no-store" });
-        const getJson = getResp.ok ? await getResp.json() : {};
-
-        const novoTexto = gerarArquivoDadosJs();
-        const base64 = btoa(unescape(encodeURIComponent(novoTexto)));
-
-        const putResp = await fetch(url, {
-          method: "PUT",
-          headers,
-          body: JSON.stringify({
-            message: "Atualização de base via App",
-            content: base64,
-            sha: getJson.sha
-          })
-        });
-
-        if (!putResp.ok) throw new Error("Erro no PUT");
-        statusSync.style.color = "#218838";
-        statusSync.textContent = "Salvo no aparelho e atualizado no GitHub!";
-      } catch (e) {
-        statusSync.style.color = "#b00020";
-        statusSync.textContent = "Falhou ao enviar ao GitHub. Verifique se o Token é válido.";
+    async function processarFila() {
+      if (!navigator.onLine || filaPendente.length === 0) {
+        atualizarStatusUI();
+        return;
       }
-    }
-    function mudarAba(id, btn) {
-      document.querySelectorAll(".secao, .aba-btn").forEach(el => el.classList.remove("ativa"));
-      document.getElementById(id).classList.add("ativa");
-      btn.classList.add("ativa");
-    }
-
-    async function salvarStorage() {
-      localStorage.setItem(KEY_BASE, JSON.stringify(base));
-      localStorage.setItem(KEY_MOD, JSON.stringify(modelos));
-      atualizarTela();
-      await enviarParaGithub();
-    }
-
-    function atualizarTela() {
-      const tags = Object.keys(base);
-      listaTags.innerHTML = tags.map(t => `<option value="${t}">`).join("");
-
-      const listaMod = Object.keys(modelos);
-      const modSelecionado = cadModelo.value;
-      cadModelo.innerHTML = listaMod.map(m => `<option value="${m}">${m}</option>`).join("");
-      if (listaMod.includes(modSelecionado)) cadModelo.value = modSelecionado;
-
-      tabelaModelos.innerHTML = Object.entries(modelos).map(([nome, bornes]) => `
-        <tr>
-          <td><b>${nome}</b></td>
-          <td>${bornes.join(", ")}</td>
-          <td>
-            <button type="button" class="btn" style="padding:3px 6px;" onclick="editarModelo('${nome}')">Editar</button>
-          </td>
-        </tr>
-      `).join("");
-
-      if (tags.length && !base[pesquisaTag.value]) pesquisaTag.value = tags[0];
-      renderizarDispositivo(pesquisaTag.value);
-    }
-
-    function renderizarDispositivo(tag) {
-      const d = base[tag];
-      tagAtual.textContent = tag || "---";
-      modeloAtual.innerHTML = (d && d.modelo) ? `<strong>MODELO:</strong> ${d.modelo}` : "";
-      localAtual.innerHTML = (d && d.local) ? `<strong>LOCAL:</strong> ${d.local}` : "";
-      tituloConexoes.textContent = tag ? `Conexões (${tag})` : "Conexões";
-
-      gridConexoes.innerHTML = "";
-      if (!d) return;
-
-      const bornesModelo = modelos[d.modelo] || [];
-
-      d.conexoes.forEach((valor, idx) => {
-        if (!valor) return;
-        const nomeBorne = bornesModelo[idx] || `CONEXÃO ${idx + 1}`;
-
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `<span>${nomeBorne}</span>`;
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-con";
-        btn.textContent = valor;
-        btn.disabled = !base[valor];
-        if (base[valor]) {
-          btn.onclick = () => {
-            pesquisaTag.value = valor;
-            renderizarDispositivo(valor);
-          };
-        }
-
-        card.appendChild(btn);
-        gridConexoes.appendChild(card);
-      });
-    }
-
-    pesquisaTag.oninput = () => {
-      const val = pesquisaTag.value.trim().toUpperCase();
-      if (base[val]) {
-        pesquisaTag.value = val;
-        renderizarDispositivo(val);
-      }
-    };
-
-    function gerarCamposDoModelo(arrayValores = []) {
-      const mod = cadModelo.value;
-      const bornes = modelos[mod] || [];
-      listaCamposConexao.innerHTML = bornes.map((b, idx) => `
-        <div class="borne-linha">
-          <div class="borne-nome">${b}</div>
-          <input list="listaTags" placeholder="TAG..." value="${arrayValores[idx] || ""}">
-        </div>
-      `).join("");
-    }
-
-    buscaEditar.oninput = () => {
-      const val = buscaEditar.value.trim().toUpperCase();
-      if (base[val]) {
-        buscaEditar.value = val;
-        const d = base[val];
-        cadTag.value = val;
-        if (modelos[d.modelo]) cadModelo.value = d.modelo;
-        cadLocal.value = d.local;
-        gerarCamposDoModelo(d.conexoes);
-        btnExcluir.style.display = "block";
-      }
-    };
-
-    function limparCadastro() {
-      buscaEditar.value = "";
-      cadTag.value = "";
-      cadLocal.value = "";
-      gerarCamposDoModelo();
-      btnExcluir.style.display = "none";
-    }
-
-    async function salvarDispositivo() {
-      const t = cadTag.value.trim().toUpperCase();
-      if (!t) return alert("Digite a TAG!");
-
-      const conexoes = Array.from(listaCamposConexao.querySelectorAll("input"))
-        .map(inp => inp.value.trim().toUpperCase());
-
-      base[t] = {
-        modelo: cadModelo.value,
-        local: cadLocal.value.trim().toUpperCase(),
-        conexoes
-      };
-
-      limparCadastro();
-      await salvarStorage();
-    }
-
-    async function excluirDispositivo() {
-      const t = cadTag.value.trim().toUpperCase();
-      if (!t || !base[t]) return;
-      if (!confirm(`Excluir ${t}?`)) return;
-      delete base[t];
-      limparCadastro();
-      await salvarStorage();
-    }
-
-    async function salvarModelo() {
-      const nome = modNome.value.trim().toUpperCase();
-      const bornes = modBornes.value.split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
-      if (!nome || bornes.length === 0) return alert("Preencha o nome do modelo e pelo menos um borne!");
-
-      modelos[nome] = bornes;
-      modNome.value = "";
-      modBornes.value = "";
-      await salvarStorage();
-      gerarCamposDoModelo();
-    }
-
-    function editarModelo(nome) {
-      modNome.value = nome;
-      modBornes.value = modelos[nome].join(", ");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    async function exportarXls() {
-      const maxConexoes = Math.max(0, ...Object.values(base).map(d => d.conexoes.length));
-
-      let cabecalho = "<tr><th>TAG</th><th>MODELO</th><th>LOCAL</th>";
-      for (let i = 1; i <= maxConexoes; i++) {
-        cabecalho += `<th>CONEXAO ${i}</th>`;
-      }
-      cabecalho += "</tr>";
-
-      const linhas = Object.entries(base).map(([t, d]) => {
-        let celulas = `<td>${t}</td><td>${d.modelo}</td><td>${d.local}</td>`;
-        for (let i = 0; i < maxConexoes; i++) {
-          celulas += `<td>${d.conexoes[i] || ""}</td>`;
-        }
-        return `<tr>${celulas}</tr>`;
-      }).join("");
-
-      const htmlExcel = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
-        <head><meta charset="UTF-8"></head>
-        <body><table border="1">${cabecalho}${linhas}</table></body>
-        </html>`;
-
-      const agora = new Date();
-      const pad = (n) => String(n).padStart(2, "0");
-      const dataHora = `${agora.getFullYear()}${pad(agora.getMonth() + 1)}${pad(agora.getDate())}_${pad(agora.getHours())}${pad(agora.getMinutes())}${pad(agora.getSeconds())}`;
-      const nomeArquivo = `base_${dataHora}.xls`;
-
-      const blob = new Blob([htmlExcel], { type: "application/vnd.ms-excel" });
-      const arquivo = new File([blob], nomeArquivo, { type: "application/vnd.ms-excel" });
-
-      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      atualizarStatusUI();
+      while (filaPendente.length > 0) {
+        const item = filaPendente[0];
         try {
-          await navigator.share({ files: [arquivo], title: "Backup Dispositivos" });
-          return;
-        } catch (e) {
-          if (e.name === "AbortError") return;
+          await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
+          filaPendente.shift();
+          localStorage.setItem('fila_sync', JSON.stringify(filaPendente));
+        } catch (err) {
+          break;
         }
       }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nomeArquivo;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      carregarBanco();
     }
 
-    async function iniciar() {
-      verificarPermissaoAdmin();
-      const sBase = localStorage.getItem(KEY_BASE);
-      const sMod = localStorage.getItem(KEY_MOD);
-      modelos = sMod ? JSON.parse(sMod) : parseModelos(typeof TEXTO_MODELOS !== "undefined" ? TEXTO_MODELOS : "");
-      base = sBase ? JSON.parse(sBase) : parseDispositivos(typeof TEXTO_DISPOSITIVOS !== "undefined" ? TEXTO_DISPOSITIVOS : "");
-      atualizarTela();
-      limparCadastro();
-      await baixarDoGithub();
+    function carregarBanco(dispositivoParaAbrir = null) {
+      atualizarStatusUI();
+      if (db.dispositivos.length > 0) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('tela-consultar').style.display = 'block';
+        atualizarListas();
+      }
+
+      if (navigator.onLine && filaPendente.length === 0) {
+        fetch(API_URL)
+          .then(res => res.json())
+          .then(dados => {
+            db = dados;
+            localStorage.setItem('db_cache', JSON.stringify(db));
+            document.getElementById('loading').style.display = 'none';
+            atualizarListas();
+            if (dispositivoParaAbrir) {
+              document.getElementById('busca').value = dispositivoParaAbrir;
+              mudarAba('consultar');
+              buscarDispositivo();
+            } else {
+              document.getElementById('tela-consultar').style.display = 'block';
+            }
+            atualizarStatusUI();
+          })
+          .catch(() => atualizarStatusUI());
+      }
     }
 
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    function enviarAcao(payload, dispositivoParaAbrir = null) {
+      if (payload.acao === 'editar_conexao') {
+        const disp = db.dispositivos.find(d => d.linha === payload.linha);
+        if (disp) disp.conexoes[payload.indiceSlot] = payload.novoValor;
+      } else if (payload.acao === 'novo_dispositivo') {
+        db.dispositivos.push({
+          linha: Date.now(),
+          dispositivo: payload.dispositivo,
+          modelo: payload.modelo,
+          local: payload.local,
+          conexoes: []
+        });
+      } else if (payload.acao === 'novo_modelo') {
+        db.modelos.push({
+          modelo: payload.modelo,
+          qtd: payload.qtd,
+          descricoes: payload.descricoes
+        });
+      }
+
+      localStorage.setItem('db_cache', JSON.stringify(db));
+      filaPendente.push(payload);
+      localStorage.setItem('fila_sync', JSON.stringify(filaPendente));
+      
+      atualizarListas();
+      if (dispositivoParaAbrir) {
+        document.getElementById('busca').value = dispositivoParaAbrir;
+        mudarAba('consultar');
+        buscarDispositivo();
+      }
+      processarFila();
     }
 
-    iniciar();
+    function mudarAba(aba) {
+      ['consultar', 'dispositivos', 'modelos'].forEach(t => {
+        document.getElementById('tela-' + t).style.display = (t === aba) ? 'block' : 'none';
+        document.getElementById('tab-' + t).classList.toggle('active', t === aba);
+      });
+    }
+
+    function buscarDispositivo() {
+      const termo = document.getElementById('busca').value.trim().toUpperCase();
+      const disp = db.dispositivos.find(d => d.dispositivo.toUpperCase() === termo);
+      const divRes = document.getElementById('resultado');
+
+      if (!disp) { divRes.style.display = 'none'; return; }
+
+      const mod = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
+      const qtdSlots = mod ? mod.qtd : 0;
+      const descricoes = mod ? mod.descricoes : [];
+
+      divRes.style.display = 'block';
+      document.getElementById('res-nome').innerText = disp.dispositivo;
+      document.getElementById('res-modelo').innerText = disp.modelo;
+      document.getElementById('res-local').innerText = disp.local;
+      document.getElementById('res-titulo-con').innerText = disp.dispositivo;
+
+      const grid = document.getElementById('grid-slots');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < qtdSlots; i++) {
+        const labelSlot = descricoes[i] || `Con ${i + 1}`;
+        const valorAtual = disp.conexoes[i] || '';
+        const textoBotao = valorAtual ? valorAtual : 'LIVRE';
+        const classeExtra = valorAtual ? '' : 'vazio';
+
+        grid.innerHTML += `
+          <div class="slot-card">
+            <span>${labelSlot}</span>
+            <button class="btn-tag ${classeExtra}" onclick="editarSlot(${disp.linha}, '${disp.dispositivo}', ${i}, '${labelSlot}', '${valorAtual}')">
+              ${textoBotao}
+            </button>
+          </div>`;
+      }
+    }
+
+    function limparBusca() {
+      document.getElementById('busca').value = '';
+      document.getElementById('resultado').style.display = 'none';
+    }
+
+    function editarSlot(linha, nomeDisp, indiceSlot, labelSlot, valorAtual) {
+      const novoValor = prompt(`Editar ${labelSlot} de ${nomeDisp} (deixe vazio para liberar):`, valorAtual);
+      if (novoValor === null) return;
+      enviarAcao({
+        acao: 'editar_conexao',
+        linha: linha,
+        indiceSlot: indiceSlot,
+        novoValor: novoValor.trim().toUpperCase()
+      }, nomeDisp);
+    }
+
+    function atualizarListas() {
+      const selectMod = document.getElementById('novo-disp-modelo');
+      selectMod.innerHTML = '<option value="">Selecione o Modelo...</option>';
+      const listaMod = document.getElementById('lista-modelos');
+      listaMod.innerHTML = '';
+
+      db.modelos.forEach(m => {
+        selectMod.innerHTML += `<option value="${m.modelo}">${m.modelo} (${m.qtd} con.)</option>`;
+        listaMod.innerHTML += `<div class="list-item"><strong>${m.modelo}</strong><span>${m.qtd} conexões (${m.descricoes.join(', ')})</span></div>`;
+      });
+
+      const listaDisp = document.getElementById('lista-dispositivos');
+      listaDisp.innerHTML = '';
+      db.dispositivos.forEach(d => {
+        listaDisp.innerHTML += `
+          <div class="list-item" onclick="abrirDoHistorico('${d.dispositivo}')" style="cursor:pointer;">
+            <div><strong>${d.dispositivo}</strong><br><small>${d.modelo} - ${d.local}</small></div>
+            <span style="color:#0066cc; font-weight:bold;">Abrir &rarr;</span>
+          </div>`;
+      });
+    }
+
+    function abrirDoHistorico(nome) {
+      document.getElementById('busca').value = nome;
+      mudarAba('consultar');
+      buscarDispositivo();
+    }
+
+    function salvarDispositivo() {
+      const dispositivo = document.getElementById('novo-disp-nome').value.trim().toUpperCase();
+      const modelo = document.getElementById('novo-disp-modelo').value;
+      const local = document.getElementById('novo-disp-local').value.trim().toUpperCase();
+      if (!dispositivo || !modelo) return alert("Preencha o nome e escolha o modelo.");
+
+      document.getElementById('novo-disp-nome').value = '';
+      document.getElementById('novo-disp-local').value = '';
+      enviarAcao({ acao: 'novo_dispositivo', dispositivo, modelo, local }, dispositivo);
+    }
+
+    function salvarModelo() {
+      const modelo = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
+      const qtd = Number(document.getElementById('novo-mod-qtd').value);
+      const descricoes = document.getElementById('novo-mod-desc').value.split(',').map(s => s.trim());
+      if (!modelo || !qtd) return alert("Preencha o nome do modelo e a quantidade.");
+
+      document.getElementById('novo-mod-nome').value = '';
+      document.getElementById('novo-mod-qtd').value = '';
+      document.getElementById('novo-mod-desc').value = '';
+      enviarAcao({ acao: 'novo_modelo', modelo, qtd, descricoes });
+    }
+
+    window.addEventListener('online', processarFila);
+    window.addEventListener('offline', atualizarStatusUI);
+
+    if (navigator.onLine && filaPendente.length > 0) {
+      processarFila();
+    } else {
+      carregarBanco();
+    }
   </script>
 </body>
 </html>
