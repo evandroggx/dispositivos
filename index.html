@@ -228,8 +228,8 @@
 
       if (!disp) { divRes.style.display = 'none'; return; }
 
-      const mod = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
-      const qtdSlots = mod ? mod.qtd : 0;
+      const mod = db.modelos.find(m => m.modelo.trim().toUpperCase() === disp.modelo.trim().toUpperCase());
+      const qtdSlots = mod ? Number(mod.qtd) : 0;
       const descricoes = mod ? mod.descricoes : [];
 
       divRes.style.display = 'block';
