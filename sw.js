@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gestao-conexoes-v7';
+const CACHE_NAME = 'gestao-conexoes-v8';
 const ASSETS = ['./', './index.html', './manifest.json', './icone-512.png'];
 
 self.addEventListener('install', (e) => {
