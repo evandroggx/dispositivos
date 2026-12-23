@@ -8,15 +8,19 @@
   <meta name="theme-color" content="#0066cc" />
   <style>
     body { font-family: Arial, sans-serif; background: #fff; margin: 16px; color: #222; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; font-weight: bold; color: #fff; background: #198754; }
+    .user-badge { background: rgba(0,0,0,0.2); padding: 4px 8px; border-radius: 4px; cursor: pointer; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tab { flex: 1; padding: 12px 6px; border: 1px solid #ccc; border-radius: 6px; background: #f8f9fa; font-weight: bold; cursor: pointer; text-align: center; font-size: 14px; }
     .tab.active { background: #0066cc; color: white; border-color: #0066cc; }
-    .box { border: 1px solid #ddd; border-radius: 8px; padding: 12px; background: #f8f9fa; margin-bottom: 16px; }
+    .box { border: 1px solid #ddd; border-radius: 8px; padding: 14px; background: #f8f9fa; margin-bottom: 16px; }
     .box label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 13px; }
     .row { display: flex; gap: 8px; margin-bottom: 8px; }
     input, select { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; width: 100%; box-sizing: border-box; }
-    .btn { padding: 10px 16px; border: none; border-radius: 6px; background: #0066cc; color: white; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn { padding: 10px 14px; border: none; border-radius: 6px; background: #0066cc; color: white; font-weight: bold; cursor: pointer; font-size: 14px; }
     .btn-sec { background: #e9ecef; color: #222; border: 1px solid #ccc; }
+    .btn-warn { background: #ffc107; color: #000; }
+    .btn-sm { padding: 6px 10px; font-size: 13px; }
     .info-card { background: #e9ecef; border-left: 6px solid #0066cc; border-radius: 6px; padding: 16px; margin-bottom: 20px; }
     .info-card h2 { margin: 0 0 8px 0; font-size: 24px; }
     .info-card p { margin: 4px 0; color: #555; font-weight: bold; font-size: 14px; }
@@ -25,14 +29,19 @@
     .slot-card span { display: block; font-size: 12px; font-weight: bold; color: #666; margin-bottom: 6px; }
     .btn-tag { width: 100%; padding: 10px 4px; background: #0066cc; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; word-break: break-word; }
     .btn-tag.vazio { background: #6c757d; }
-    .list-item { padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+    .list-item { padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .status-msg { text-align: center; color: #666; font-size: 14px; padding: 10px; }
+    .edit-slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; margin-bottom: 10px; }
+    .edit-slot-item label { font-size: 11px; color: #555; margin-bottom: 2px; }
+    .edit-slot-item input { padding: 8px; font-size: 14px; }
+    .login-card { max-width: 360px; margin: 20px auto; border: 1px solid #ccc; border-radius: 8px; padding: 20px; background: #f8f9fa; text-align: center; }
   </style>
 </head>
 <body>
 
-  <div id="barra-status" style="background:#198754; color:white; text-align:center; padding:6px; font-size:12px; font-weight:bold; border-radius:4px; margin-bottom:10px;">
-    Iniciando...
+  <div class="top-bar" id="barra-status">
+    <span id="texto-rede">Iniciando...</span>
+    <span class="user-badge" id="badge-usuario" onclick="gerenciarSessao()">Visitante (Entrar)</span>
   </div>
 
   <div class="tabs">
@@ -43,6 +52,19 @@
 
   <div id="loading" class="status-msg">Sincronizando com a planilha...</div>
 
+  <!-- TELA LOGIN (Aparece ao tentar editar sem estar logado) -->
+  <div id="tela-login" style="display:none;">
+    <div class="login-card">
+      <h3 style="margin-top:0;">Acesso Restrito para Edição</h3>
+      <p style="font-size:13px; color:#555;">Informe seu usuário e senha cadastrados na planilha.</p>
+      <div class="row"><input type="text" id="login-user" placeholder="Usuário" autocapitalize="none" /></div>
+      <div class="row"><input type="password" id="login-pass" placeholder="Senha" /></div>
+      <button class="btn" style="width:100%; margin-top:8px;" onclick="fazerLogin()">Entrar</button>
+      <button class="btn btn-sec" style="width:100%; margin-top:8px;" onclick="mudarAba('consultar')">Voltar para Consulta</button>
+    </div>
+  </div>
+
+  <!-- TELA 1: CONSULTAR -->
   <div id="tela-consultar" style="display:none;">
     <div class="box">
       <label>Dispositivo:</label>
@@ -65,20 +87,30 @@
     </div>
   </div>
 
+  <!-- TELA 2: DISPOSITIVOS -->
   <div id="tela-dispositivos" style="display:none;">
-    <div class="box">
-      <label>Cadastrar Novo Dispositivo</label>
+    <div class="box" id="box-form-disp">
+      <label id="titulo-form-disp">Cadastrar Novo Dispositivo</label>
+      <input type="hidden" id="edit-disp-original" />
       <div class="row"><input type="text" id="novo-disp-nome" placeholder="Nome (ex: CJF101)" /></div>
-      <div class="row"><select id="novo-disp-modelo"></select></div>
+      <div class="row"><select id="novo-disp-modelo" onchange="renderizarCamposConexaoForm()"></select></div>
       <div class="row"><input type="text" id="novo-disp-local" placeholder="Local (ex: FEL2)" /></div>
-      <button class="btn" style="width:100%" onclick="salvarDispositivo()">Salvar Dispositivo</button>
+      
+      <div id="container-campos-conexoes" class="edit-slots-grid"></div>
+
+      <div class="row" style="margin-bottom:0;">
+        <button class="btn" style="flex:2;" id="btn-salvar-disp" onclick="salvarDispositivo()">Salvar Dispositivo</button>
+        <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-disp" onclick="cancelarEdicaoDisp()">Cancelar</button>
+      </div>
     </div>
     <div id="lista-dispositivos"></div>
   </div>
 
+  <!-- TELA 3: MODELOS -->
   <div id="tela-modelos" style="display:none;">
-    <div class="box">
-      <label>Cadastrar Novo Modelo</label>
+    <div class="box" id="box-form-mod">
+      <label id="titulo-form-mod">Cadastrar Novo Modelo</label>
+      <input type="hidden" id="edit-mod-original" />
       <div class="row">
         <input type="text" id="novo-mod-nome" placeholder="Modelo (ex: F2-JBSC-8)" />
         <input type="number" id="novo-mod-qtd" placeholder="Qtd (ex: 8)" style="max-width:100px;" />
@@ -86,60 +118,107 @@
       <div class="row">
         <input type="text" id="novo-mod-desc" placeholder="Descrições separadas por vírgula (S1, S2, S3...)" />
       </div>
-      <button class="btn" style="width:100%" onclick="salvarModelo()">Salvar Modelo</button>
+      <div class="row" style="margin-bottom:0;">
+        <button class="btn" style="flex:2;" id="btn-salvar-mod" onclick="salvarModelo()">Salvar Modelo</button>
+        <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-mod" onclick="cancelarEdicaoMod()">Cancelar</button>
+      </div>
     </div>
     <div id="lista-modelos"></div>
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxoGFV97MvaGKqTsjbORCDs2ImJ07Qa7pmMOwRUdNYFTqPhDgsCFI0SpXDlUPyPsOg0JQ/exec";
+    const API_URL = "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI";
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
 
-    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [] };
+    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [], usuarios: [] };
     let filaPendente = JSON.parse(localStorage.getItem('fila_sync')) || [];
+    let usuarioLogado = JSON.parse(localStorage.getItem('usuario_logado')) || null;
+    let abaDestinoAposLogin = 'dispositivos';
 
     function atualizarStatusUI() {
       const barra = document.getElementById('barra-status');
+      const txtRede = document.getElementById('texto-rede');
+      const badgeUser = document.getElementById('badge-usuario');
+
       if (!navigator.onLine) {
         barra.style.background = '#dc3545';
         barra.style.color = '#fff';
-        barra.innerText = `Modo Offline (${filaPendente.length} alterações aguardando sinal)`;
+        txtRede.innerText = `Offline (${filaPendente.length} pendentes)`;
       } else if (filaPendente.length > 0) {
         barra.style.background = '#ffc107';
         barra.style.color = '#000';
-        barra.innerText = `Sincronizando ${filaPendente.length} alterações...`;
+        txtRede.innerText = `Sincronizando (${filaPendente.length})...`;
       } else {
         barra.style.background = '#198754';
         barra.style.color = '#fff';
-        barra.innerText = 'Online - Dados atualizados';
+        txtRede.innerText = 'Online - Atualizado';
+      }
+
+      if (usuarioLogado) {
+        badgeUser.innerText = `👤 ${usuarioLogado.nome} (Sair)`;
+      } else {
+        badgeUser.innerText = '🔒 Entrar';
       }
     }
 
+    // --- AUTENTICAÇÃO ---
+    function fazerLogin() {
+      const u = document.getElementById('login-user').value.trim();
+      const p = document.getElementById('login-pass').value.trim();
+      
+      if (!db.usuarios || db.usuarios.length === 0) {
+        return alert("Lista de usuários ainda não carregada. Conecte-se à internet e recarregue o app.");
+      }
+
+      const encontrado = db.usuarios.find(item => item.usuario.toLowerCase() === u.toLowerCase() && item.senha === p);
+      if (!encontrado) {
+        return alert("Usuário ou senha incorretos.");
+      }
+
+      usuarioLogado = encontrado;
+      localStorage.setItem('usuario_logado', JSON.stringify(usuarioLogado));
+      document.getElementById('login-user').value = '';
+      document.getElementById('login-pass').value = '';
+      atualizarStatusUI();
+      mudarAba(abaDestinoAposLogin);
+    }
+
+    function gerenciarSessao() {
+      if (usuarioLogado) {
+        if (confirm(`Deseja sair da conta de ${usuarioLogado.nome}?`)) {
+          usuarioLogado = null;
+          localStorage.removeItem('usuario_logado');
+          atualizarStatusUI();
+          mudarAba('consultar');
+        }
+      } else {
+        abaDestinoAposLogin = 'dispositivos';
+        mudarAba('login');
+      }
+    }
+
+    // --- SINCRONIZAÇÃO ---
     async function processarFila() {
       if (!navigator.onLine || filaPendente.length === 0) {
         atualizarStatusUI();
         return;
       }
-
       atualizarStatusUI();
       while (filaPendente.length > 0) {
         const item = filaPendente[0];
         try {
-          // O segredo é enviar como text/plain para o Google Apps Script aceitar sem bloqueio CORS
           await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(item)
           });
-          
-          filaPendente.shift(); // Remove da fila após sucesso
+          filaPendente.shift();
           localStorage.setItem('fila_sync', JSON.stringify(filaPendente));
         } catch (err) {
-          console.error("Erro ao sincronizar:", err);
-          break; // Para o loop se realmente estiver sem rede
+          break;
         }
       }
       carregarBanco();
@@ -165,13 +244,17 @@
               document.getElementById('busca').value = dispositivoParaAbrir;
               mudarAba('consultar');
               buscarDispositivo();
-            } else {
+            } else if (
+              document.getElementById('tela-login').style.display === 'none' &&
+              document.getElementById('tela-dispositivos').style.display === 'none' &&
+              document.getElementById('tela-modelos').style.display === 'none'
+            ) {
               document.getElementById('tela-consultar').style.display = 'block';
             }
             atualizarStatusUI();
           })
-          .catch(erro => {
-            document.getElementById('loading').innerText = 'Erro ao conectar com a planilha. Verifique a API_URL e permissões.';
+          .catch(() => {
+            document.getElementById('loading').innerText = 'Modo offline ativo.';
             document.getElementById('tela-consultar').style.display = 'block';
             atualizarStatusUI();
           });
@@ -181,49 +264,30 @@
       }
     }
 
-    function enviarAcao(payload, dispositivoParaAbrir = null) {
-      if (payload.acao === 'editar_conexao') {
-        const disp = db.dispositivos.find(d => d.linha === payload.linha);
-        if (disp) disp.conexoes[payload.indiceSlot] = payload.novoValor;
-      } else if (payload.acao === 'novo_dispositivo') {
-        db.dispositivos.push({
-          linha: Date.now(),
-          dispositivo: payload.dispositivo,
-          modelo: payload.modelo,
-          local: payload.local,
-          conexoes: []
-        });
-      } else if (payload.acao === 'novo_modelo') {
-        db.modelos.push({
-          modelo: payload.modelo,
-          qtd: payload.qtd,
-          descricoes: payload.descricoes
-        });
-      }
-
-      localStorage.setItem('db_cache', JSON.stringify(db));
+    function enfileirarAcao(payload) {
+      payload.autor = usuarioLogado ? usuarioLogado.nome : 'Desconhecido';
       filaPendente.push(payload);
       localStorage.setItem('fila_sync', JSON.stringify(filaPendente));
-      
-      atualizarListas();
-      if (dispositivoParaAbrir) {
-        document.getElementById('busca').value = dispositivoParaAbrir;
-        mudarAba('consultar');
-        buscarDispositivo();
-      }
-      processarFila();
     }
 
     function mudarAba(aba) {
-      ['consultar', 'dispositivos', 'modelos'].forEach(t => {
+      // Protege as abas de edição com login
+      if ((aba === 'dispositivos' || aba === 'modelos') && !usuarioLogado) {
+        abaDestinoAposLogin = aba;
+        aba = 'login';
+      }
+
+      ['consultar', 'dispositivos', 'modelos', 'login'].forEach(t => {
         document.getElementById('tela-' + t).style.display = (t === aba) ? 'block' : 'none';
-        document.getElementById('tab-' + t).classList.toggle('active', t === aba);
+        const tabBtn = document.getElementById('tab-' + t);
+        if (tabBtn) tabBtn.classList.toggle('active', t === aba);
       });
     }
 
+    // --- TELA CONSULTAR ---
     function buscarDispositivo() {
       const termo = document.getElementById('busca').value.trim().toUpperCase();
-      const disp = db.dispositivos.find(d => d.dispositivo.toUpperCase() === termo);
+      const disp = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === termo);
       const divRes = document.getElementById('resultado');
 
       if (!disp) { divRes.style.display = 'none'; return; }
@@ -246,76 +310,227 @@
         const valorAtual = disp.conexoes[i] ? disp.conexoes[i].trim() : '';
         const textoBotao = valorAtual ? valorAtual : 'LIVRE';
         const classeExtra = valorAtual ? '' : 'vazio';
-        
-        // Se tiver um dispositivo conectado, vira um link clicável; se estiver LIVRE, fica desabilitado
-        const acaoClique = valorAtual ? `onclick="abrirDispositivoVinculado('${valorAtual}')"` : 'disabled style="cursor:default; opacity:0.7;"';
+        const acaoClique = valorAtual
+          ? `onclick="abrirDispositivoVinculado('${valorAtual}')"`
+          : 'disabled style="cursor:default; opacity:0.7;"';
 
         grid.innerHTML += `
           <div class="slot-card">
             <span>${labelSlot}</span>
-            <button class="btn-tag ${classeExtra}" ${acaoClique}>
-              ${textoBotao}
-            </button>
+            <button class="btn-tag ${classeExtra}" ${acaoClique}>${textoBotao}</button>
           </div>`;
       }
     }
 
     function abrirDispositivoVinculado(nomeDispositivo) {
-      // Verifica se o dispositivo clicado existe na base
       const existe = db.dispositivos.some(d => d.dispositivo.trim().toUpperCase() === nomeDispositivo.toUpperCase());
-      
       if (!existe) {
         alert(`O dispositivo "${nomeDispositivo}" ainda não está cadastrado na aba Dispositivos.`);
         return;
       }
-
       document.getElementById('busca').value = nomeDispositivo;
       buscarDispositivo();
-      window.scrollTo({ top: 0, behavior: 'smooth' }); // Rola a tela para o topo
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    
+
     function limparBusca() {
       document.getElementById('busca').value = '';
       document.getElementById('resultado').style.display = 'none';
     }
 
-    function editarSlot(linha, nomeDisp, indiceSlot, labelSlot, valorAtual) {
-      const novoValor = prompt(`Editar ${labelSlot} de ${nomeDisp} (deixe vazio para liberar):`, valorAtual);
-      if (novoValor === null) return;
-      enviarAcao({
-        acao: 'editar_conexao',
-        linha: linha,
-        indiceSlot: indiceSlot,
-        novoValor: novoValor.trim().toUpperCase()
-      }, nomeDisp);
+    // --- TELA DISPOSITIVOS (SINCRONIZAÇÃO PORTA A PORTA) ---
+    function renderizarCamposConexaoForm(valoresAtuais = []) {
+      const modeloSel = document.getElementById('novo-disp-modelo').value;
+      const container = document.getElementById('container-campos-conexoes');
+      container.innerHTML = '';
+
+      const mod = db.modelos.find(m => m.modelo.trim().toUpperCase() === modeloSel.trim().toUpperCase());
+      if (!mod) return;
+
+      const qtd = Number(mod.qtd) || 0;
+      for (let i = 0; i < qtd; i++) {
+        const label = mod.descricoes[i] || `Con ${i + 1}`;
+        const val = valoresAtuais[i] || '';
+        container.innerHTML += `
+          <div class="edit-slot-item">
+            <label>${label}</label>
+            <input type="text" class="input-conexao-form" data-label="${label}" list="sugestoes-dispositivos" value="${val}" placeholder="Livre" />
+          </div>`;
+      }
     }
 
+    function prepararEdicaoDisp(nomeOriginal) {
+      const disp = db.dispositivos.find(d => d.dispositivo === nomeOriginal);
+      if (!disp) return;
+
+      document.getElementById('titulo-form-disp').innerText = `Editando: ${disp.dispositivo}`;
+      document.getElementById('edit-disp-original').value = disp.dispositivo;
+      document.getElementById('novo-disp-nome').value = disp.dispositivo;
+      document.getElementById('novo-disp-modelo').value = disp.modelo;
+      document.getElementById('novo-disp-local').value = disp.local;
+
+      renderizarCamposConexaoForm(disp.conexoes);
+
+      document.getElementById('btn-salvar-disp').innerText = 'Salvar Alterações';
+      document.getElementById('btn-cancelar-disp').style.display = 'block';
+      document.getElementById('box-form-disp').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelarEdicaoDisp() {
+      document.getElementById('titulo-form-disp').innerText = 'Cadastrar Novo Dispositivo';
+      document.getElementById('edit-disp-original').value = '';
+      document.getElementById('novo-disp-nome').value = '';
+      document.getElementById('novo-disp-modelo').value = '';
+      document.getElementById('novo-disp-local').value = '';
+      document.getElementById('container-campos-conexoes').innerHTML = '';
+      document.getElementById('btn-salvar-disp').innerText = 'Salvar Dispositivo';
+      document.getElementById('btn-cancelar-disp').style.display = 'none';
+    }
+
+    function salvarDispositivo() {
+      const nomeOriginal = document.getElementById('edit-disp-original').value;
+      const dispositivo = document.getElementById('novo-disp-nome').value.trim().toUpperCase();
+      const modelo = document.getElementById('novo-disp-modelo').value;
+      const local = document.getElementById('novo-disp-local').value.trim().toUpperCase();
+
+      if (!dispositivo || !modelo) return alert("Preencha o nome e escolha o modelo.");
+
+      const inputsCon = Array.from(document.querySelectorAll('.input-conexao-form'));
+      const novasConexoes = inputsCon.map(inp => inp.value.trim().toUpperCase());
+
+      if (nomeOriginal) {
+        // MODO EDIÇÃO: Compara e envia apenas o que mudou (Porta a Porta)
+        const dispAntigo = db.dispositivos.find(d => d.dispositivo === nomeOriginal);
+        if (dispAntigo) {
+          if (dispAntigo.dispositivo !== dispositivo || dispAntigo.modelo !== modelo || dispAntigo.local !== local) {
+            enfileirarAcao({
+              acao: 'editar_cabecalho_disp',
+              dispositivoOriginal: nomeOriginal,
+              dispositivo, modelo, local
+            });
+          }
+
+          inputsCon.forEach((inp, idx) => {
+            const valorAntigo = (dispAntigo.conexoes[idx] || '').trim().toUpperCase();
+            const valorNovo = inp.value.trim().toUpperCase();
+            if (valorAntigo !== valorNovo) {
+              enfileirarAcao({
+                acao: 'editar_porta',
+                dispositivo: dispositivo,
+                indiceSlot: idx,
+                labelSlot: inp.dataset.label,
+                novoValor: valorNovo
+              });
+            }
+          });
+
+          // Atualiza cache local imediato
+          dispAntigo.dispositivo = dispositivo;
+          dispAntigo.modelo = modelo;
+          dispAntigo.local = local;
+          dispAntigo.conexoes = novasConexoes;
+        }
+      } else {
+        // MODO NOVO CADASTRO
+        db.dispositivos.push({ dispositivo, modelo, local, conexoes: novasConexoes });
+        enfileirarAcao({ acao: 'novo_dispositivo', dispositivo, modelo, local, conexoes: novasConexoes });
+      }
+
+      localStorage.setItem('db_cache', JSON.stringify(db));
+      cancelarEdicaoDisp();
+      atualizarListas();
+      document.getElementById('busca').value = dispositivo;
+      mudarAba('consultar');
+      buscarDispositivo();
+      processarFila();
+    }
+
+    // --- TELA MODELOS ---
+    function prepararEdicaoMod(modeloOriginal) {
+      const mod = db.modelos.find(m => m.modelo === modeloOriginal);
+      if (!mod) return;
+
+      document.getElementById('titulo-form-mod').innerText = `Editando Modelo: ${mod.modelo}`;
+      document.getElementById('edit-mod-original').value = mod.modelo;
+      document.getElementById('novo-mod-nome').value = mod.modelo;
+      document.getElementById('novo-mod-qtd').value = mod.qtd;
+      document.getElementById('novo-mod-desc').value = mod.descricoes.join(', ');
+
+      document.getElementById('btn-salvar-mod').innerText = 'Salvar Alterações';
+      document.getElementById('btn-cancelar-mod').style.display = 'block';
+      document.getElementById('box-form-mod').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelarEdicaoMod() {
+      document.getElementById('titulo-form-mod').innerText = 'Cadastrar Novo Modelo';
+      document.getElementById('edit-mod-original').value = '';
+      document.getElementById('novo-mod-nome').value = '';
+      document.getElementById('novo-mod-qtd').value = '';
+      document.getElementById('novo-mod-desc').value = '';
+      document.getElementById('btn-salvar-mod').innerText = 'Salvar Modelo';
+      document.getElementById('btn-cancelar-mod').style.display = 'none';
+    }
+
+    function salvarModelo() {
+      const modeloOriginal = document.getElementById('edit-mod-original').value;
+      const modelo = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
+      const qtd = Number(document.getElementById('novo-mod-qtd').value);
+      const descricoes = document.getElementById('novo-mod-desc').value.split(',').map(s => s.trim());
+
+      if (!modelo || !qtd) return alert("Preencha o nome do modelo e a quantidade.");
+
+      if (modeloOriginal) {
+        const modAntigo = db.modelos.find(m => m.modelo === modeloOriginal);
+        if (modAntigo) {
+          modAntigo.modelo = modelo;
+          modAntigo.qtd = qtd;
+          modAntigo.descricoes = descricoes;
+        }
+        enfileirarAcao({ acao: 'editar_modelo', modeloOriginal, modelo, qtd, descricoes });
+      } else {
+        db.modelos.push({ modelo, qtd, descricoes });
+        enfileirarAcao({ acao: 'novo_modelo', modelo, qtd, descricoes });
+      }
+
+      localStorage.setItem('db_cache', JSON.stringify(db));
+      cancelarEdicaoMod();
+      atualizarListas();
+      processarFila();
+    }
+
+    // --- ATUALIZAÇÃO DAS LISTAS ---
     function atualizarListas() {
       const selectMod = document.getElementById('novo-disp-modelo');
+      const valorAtualSelect = selectMod.value;
       selectMod.innerHTML = '<option value="">Selecione o Modelo...</option>';
+
       const listaMod = document.getElementById('lista-modelos');
       listaMod.innerHTML = '';
 
       db.modelos.forEach(m => {
         selectMod.innerHTML += `<option value="${m.modelo}">${m.modelo} (${m.qtd} con.)</option>`;
-        listaMod.innerHTML += `<div class="list-item"><strong>${m.modelo}</strong><span>${m.qtd} conexões (${m.descricoes.join(', ')})</span></div>`;
+        listaMod.innerHTML += `
+          <div class="list-item">
+            <div><strong>${m.modelo}</strong><br><small>${m.qtd} conexões (${m.descricoes.join(', ')})</small></div>
+            <button class="btn btn-warn btn-sm" onclick="prepararEdicaoMod('${m.modelo}')">Editar</button>
+          </div>`;
       });
+      selectMod.value = valorAtualSelect;
 
       const listaDisp = document.getElementById('lista-dispositivos');
       listaDisp.innerHTML = '';
-      
-      // Limpa a lista suspensa de sugestões
       const datalistDisp = document.getElementById('sugestoes-dispositivos');
       datalistDisp.innerHTML = '';
 
       db.dispositivos.forEach(d => {
-        // Adiciona o dispositivo como opção na lista suspensa
         datalistDisp.innerHTML += `<option value="${d.dispositivo}">${d.modelo} - ${d.local}</option>`;
-
         listaDisp.innerHTML += `
-          <div class="list-item" onclick="abrirDoHistorico('${d.dispositivo}')" style="cursor:pointer;">
-            <div><strong>${d.dispositivo}</strong><br><small>${d.modelo} - ${d.local}</small></div>
-            <span style="color:#0066cc; font-weight:bold;">Abrir &rarr;</span>
+          <div class="list-item">
+            <div style="flex:1; cursor:pointer;" onclick="abrirDoHistorico('${d.dispositivo}')">
+              <strong>${d.dispositivo}</strong><br><small>${d.modelo} - ${d.local}</small>
+            </div>
+            <button class="btn btn-warn btn-sm" onclick="prepararEdicaoDisp('${d.dispositivo}')">Editar</button>
+            <button class="btn btn-sm" onclick="abrirDoHistorico('${d.dispositivo}')">Abrir</button>
           </div>`;
       });
     }
@@ -324,29 +539,6 @@
       document.getElementById('busca').value = nome;
       mudarAba('consultar');
       buscarDispositivo();
-    }
-
-    function salvarDispositivo() {
-      const dispositivo = document.getElementById('novo-disp-nome').value.trim().toUpperCase();
-      const modelo = document.getElementById('novo-disp-modelo').value;
-      const local = document.getElementById('novo-disp-local').value.trim().toUpperCase();
-      if (!dispositivo || !modelo) return alert("Preencha o nome e escolha o modelo.");
-
-      document.getElementById('novo-disp-nome').value = '';
-      document.getElementById('novo-disp-local').value = '';
-      enviarAcao({ acao: 'novo_dispositivo', dispositivo, modelo, local }, dispositivo);
-    }
-
-    function salvarModelo() {
-      const modelo = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
-      const qtd = Number(document.getElementById('novo-mod-qtd').value);
-      const descricoes = document.getElementById('novo-mod-desc').value.split(',').map(s => s.trim());
-      if (!modelo || !qtd) return alert("Preencha o nome do modelo e a quantidade.");
-
-      document.getElementById('novo-mod-nome').value = '';
-      document.getElementById('novo-mod-qtd').value = '';
-      document.getElementById('novo-mod-desc').value = '';
-      enviarAcao({ acao: 'novo_modelo', modelo, qtd, descricoes });
     }
 
     window.addEventListener('online', processarFila);
