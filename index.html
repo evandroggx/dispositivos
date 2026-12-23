@@ -78,7 +78,10 @@
 
     <div id="resultado" style="display:none;">
       <div class="info-card">
-        <h2 id="res-nome"></h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 id="res-nome" style="margin:0;"></h2>
+          <button class="btn btn-warn btn-sm" onclick="atalhoEditarDispositivoAtual()">Editar</button>
+        </div>
         <p>MODELO: <span id="res-modelo"></span></p>
         <p>LOCAL: <span id="res-local"></span></p>
       </div>
@@ -374,6 +377,15 @@
       document.getElementById('resultado').style.display = 'none';
     }
 
+    function atalhoEditarDispositivoAtual() {
+      const nomeAtual = document.getElementById('res-nome').innerText.trim();
+      if (!nomeAtual) return;
+
+      mudarAba('dispositivos');
+      document.getElementById('busca-edit-disp').value = nomeAtual;
+      prepararEdicaoDisp(nomeAtual);
+    }
+    
     // --- TELA DISPOSITIVOS (SINCRONIZAÇÃO PORTA A PORTA) ---
     function renderizarCamposConexaoForm(valoresAtuais = []) {
       const modeloSel = document.getElementById('novo-disp-modelo').value;
