@@ -47,7 +47,7 @@
 
   <div class="tabs">
     <div class="tab active" id="tab-consultar" onclick="mudarAba('consultar')">Consultar</div>
-    <div class="tab" id="tab-dispositivos" onclick="mudarAba('dispositivos')">Dispositivos</div>
+    <div class="tab" id="tab-dispositivos" onclick="mudarAba('dispositivos')">TAGs</div>
     <div class="tab" id="tab-modelos" onclick="mudarAba('modelos')">Modelos</div>
   </div>
 
@@ -68,9 +68,9 @@
   <!-- TELA 1: CONSULTAR -->
   <div id="tela-consultar" style="display:none;">
     <div class="box">
-      <label>Dispositivo:</label>
+      <label>TAG:</label>
       <div class="row">
-        <input type="text" id="busca" list="sugestoes-dispositivos" placeholder="Selecione ou digite (ex: CJF100)" oninput="buscarDispositivo()" />
+        <input type="text" id="busca" list="sugestoes-dispositivos" placeholder="Selecione ou digite a TAG (ex: CJF100)" oninput="buscarDispositivo()" />
         <datalist id="sugestoes-dispositivos"></datalist>
         <button class="btn btn-sec" onclick="limparBusca()">Limpar</button>
       </div>
@@ -94,24 +94,24 @@
   <!-- TELA 2: DISPOSITIVOS -->
   <div id="tela-dispositivos" style="display:none;">
     <div class="box">
-      <label>Buscar Dispositivo para Editar:</label>
+      <label>Buscar TAG para Editar:</label>
       <div class="row" style="margin-bottom:0;">
-        <input type="text" id="busca-edit-disp" list="sugestoes-dispositivos" placeholder="Selecione ou digite (ex: CJF100)" oninput="buscarParaEditarDisp()" />
+        <input type="text" id="busca-edit-disp" list="sugestoes-dispositivos" placeholder="Selecione ou digite a TAG (ex: CJF100)" oninput="buscarParaEditarDisp()" />
         <button class="btn btn-sec" onclick="limparBuscaEditDisp()">Limpar</button>
       </div>
     </div>
 
     <div class="box" id="box-form-disp">
-      <label id="titulo-form-disp">Cadastrar Novo Dispositivo</label>
+      <label id="titulo-form-disp">Cadastrar Nova TAG</label>
       <input type="hidden" id="edit-disp-original" />
-      <div class="row"><input type="text" id="novo-disp-nome" placeholder="Nome (ex: CJF101)" /></div>
+      <div class="row"><input type="text" id="novo-disp-nome" placeholder="TAG (ex: CJF101)" /></div>
       <div class="row"><select id="novo-disp-modelo" onchange="renderizarCamposConexaoForm()"></select></div>
       <div class="row"><input type="text" id="novo-disp-local" placeholder="Local (ex: FEL2)" /></div>
       
       <div id="container-campos-conexoes" class="edit-slots-grid"></div>
 
       <div class="row" style="margin-bottom:0;">
-        <button class="btn" style="flex:2;" id="btn-salvar-disp" onclick="salvarDispositivo()">Salvar Dispositivo</button>
+        <button class="btn" style="flex:2;" id="btn-salvar-disp" onclick="salvarDispositivo()">Salvar TAG</button>
         <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-disp" onclick="cancelarEdicaoDisp()">Cancelar</button>
       </div>
     </div>
@@ -358,7 +358,7 @@
       const existe = db.dispositivos.some(d => d.dispositivo.trim().toUpperCase() === nomeDispositivo.toUpperCase());
       
       if (!existe) {
-        if (confirm(`O dispositivo "${nomeDispositivo}" não está cadastrado. Deseja cadastrá-lo agora?`)) {
+        if (confirm(`A TAG "${nomeDispositivo}" não está cadastrado. Deseja cadastrá-lo agora?`)) {
           cancelarEdicaoDisp(); // Garante que o formulário esteja limpo
           mudarAba('dispositivos');
           document.getElementById('novo-disp-nome').value = nomeDispositivo.toUpperCase();
@@ -426,13 +426,13 @@
     }
 
     function cancelarEdicaoDisp() {
-      document.getElementById('titulo-form-disp').innerText = 'Cadastrar Novo Dispositivo';
+      document.getElementById('titulo-form-disp').innerText = 'Cadastrar Nova TAG';
       document.getElementById('edit-disp-original').value = '';
       document.getElementById('novo-disp-nome').value = '';
       document.getElementById('novo-disp-modelo').value = '';
       document.getElementById('novo-disp-local').value = '';
       document.getElementById('container-campos-conexoes').innerHTML = '';
-      document.getElementById('btn-salvar-disp').innerText = 'Salvar Dispositivo';
+      document.getElementById('btn-salvar-disp').innerText = 'Salvar TAG';
       document.getElementById('btn-cancelar-disp').style.display = 'none';
     }
 
@@ -442,7 +442,7 @@
       const modelo = document.getElementById('novo-disp-modelo').value;
       const local = document.getElementById('novo-disp-local').value.trim().toUpperCase();
 
-      if (!dispositivo || !modelo) return alert("Preencha o nome e escolha o modelo.");
+      if (!dispositivo || !modelo) return alert("Preencha a TAG e escolha o modelo.");
 
       const inputsCon = Array.from(document.querySelectorAll('.input-conexao-form'));
       const dispAntigo = nomeOriginal ? db.dispositivos.find(d => d.dispositivo === nomeOriginal) : null;
@@ -600,7 +600,7 @@
       );
       if (!chaveEncontrada) return;
 
-      if (confirm(`Deseja também liberar a porta "${chaveEncontrada}" do dispositivo "${nomeDestinoAntigo}" que estava ligado aqui?`)) {
+      if (confirm(`Deseja também liberar a porta "${chaveEncontrada}" da TAG "${nomeDestinoAntigo}" que estava ligado aqui?`)) {
         delete dispDest.conexoes[chaveEncontrada];
         enfileirarAcao({
           acao: 'editar_porta',
