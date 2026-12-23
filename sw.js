@@ -1,5 +1,5 @@
-const CACHE_NAME = 'gestao-conexoes-v17';
-const ASSETS = ['./', './index.html', './manifest.json', './icone-512.png'];
+const CACHE_NAME = 'gestao-conexoes-v18';
+const ASSETS = ['./', './index.html', './topologia.html', './manifest.json', './icone-512.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
