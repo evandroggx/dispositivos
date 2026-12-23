@@ -1,11 +1,11 @@
-const CACHE_NAME = 'gestao-conexoes-v20';
+const CACHE_NAME = 'gestao-conexoes-v21';
 const ASSETS = [
   './',
   './index.html',
   './topologia.html',
+  './vis-network.min.js',
   './manifest.json',
-  './icone-512.png',
-  'https://jsdelivr.net'
+  './icone-512.png'
 ];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
