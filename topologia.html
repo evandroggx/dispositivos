@@ -1,1 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Topologia de TAGs</title>
+  <script type="text/javascript" src="https://unpkg.com"></script>
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; display: flex; flex-direction: column; background: #f4f6f9; }
+    .header { background: #0066cc; color: white; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .header h2 { margin: 0; font-size: 16px; }
+    .btn-voltar { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4); padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: bold; }
+    
+    .toolbar { background: #fff; padding: 10px; border-bottom: 1px solid #ddd; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar select, .toolbar input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; flex: 1; min-width: 130px; }
+    .toolbar button { padding: 8px 12px; background: #e9ecef; border: 1px solid #ccc; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    
+    #rede-container { flex: 1; width: 100%; position: relative; }
+    .legenda { position: absolute; bottom: 12px; left: 12px; background: rgba(255,255,255,0.92); padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 11px; pointer-events: none; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+  </style>
+</head>
+<body>
 
+  <div class="header">
+    <h2>Topologia de Conexões</h2>
+    <a href="index.html" class="btn-voltar">&larr; Voltar ao App</a>
+  </div>
+
+  <div class="toolbar">
+    <select id="filtro-local" onchange="desenharTopologia()">
+      <option value="">Todos os Locais</option>
+    </select>
+    <input type="text" id="filtro-tag" list="lista-tags-topo" placeholder="Focar na TAG (ex: CJF100)" oninput="desenharTopologia()" />
+    <datalist id="lista-tags-topo"></datalist>
+    <button onclick="limparFiltros()">Mostrar Tudo</button>
+  </div>
+
+  <div id="rede-container"></div>
+
+  <div class="legenda">
+    <div><span class="dot" style="background:#0066cc;"></span>Múltiplas Portas (Caixa/Switch)</div>
+    <div><span class="dot" style="background:#198754;"></span>Porta Única (Instrumento)</div>
+    <div><span class="dot" style="background:#ffc107;"></span>TAG Não Cadastrada</div>
+  </div>
+
+  <script>
+    const API_URL = "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI";
+
+    // Aproveita imediatamente o banco que o index.html já salvou offline
+    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [] };
+    let network = null;
+
+    function iniciar() {
+      if (db.dispositivos.length > 0) {
+        popularFiltros();
+        desenharTopologia();
+      }
+      if (navigator.onLine) {
+        fetch(API_URL)
+          .then(res => res.json())
+          .then(dados => {
+            db = dados;
+            localStorage.setItem('db_cache', JSON.stringify(db));
+            popularFiltros();
+            desenharTopologia();
+          });
+      }
+    }
+
+    function popularFiltros() {
+      const selLocal = document.getElementById('filtro-local');
+      const localAtual = selLocal.value;
+      const locaisUnicos = [...new Set(db.dispositivos.map(d => d.local).filter(Boolean))].sort();
+      
+      selLocal.innerHTML = '<option value="">Todos os Locais</option>';
+      locaisUnicos.forEach(loc => {
+        selLocal.innerHTML += `<option value="${loc}">${loc}</option>`;
+      });
+      selLocal.value = localAtual;
+
+      const datalist = document.getElementById('lista-tags-topo');
+      datalist.innerHTML = '';
+      db.dispositivos
+        .slice()
+        .sort((a, b) => a.dispositivo.localeCompare(b.dispositivo, 'pt-BR', { numeric: true }))
+        .forEach(d => {
+          datalist.innerHTML += `<option value="${d.dispositivo}">${d.modelo} - ${d.local}</option>`;
+        });
+    }
+
+    function limparFiltros() {
+      document.getElementById('filtro-local').value = '';
+      document.getElementById('filtro-tag').value = '';
+      desenharTopologia();
+    }
+
+    function desenharTopologia() {
+      const localFiltro = document.getElementById('filtro-local').value.trim().toUpperCase();
+      const tagFoco = document.getElementById('filtro-tag').value.trim().toUpperCase();
+
+      const nodesMap = new Map();
+      const edges = [];
+      const paresConectados = new Set();
+
+      // Filtra dispositivos baseados na escolha do usuário
+      let listaBase = db.dispositivos;
+      if (tagFoco) {
+        // Mostra a TAG escolhida e todos os vizinhos ligados a ela
+        const principal = db.dispositivos.find(d => d.dispositivo.toUpperCase() === tagFoco);
+        if (principal) {
+          const vizinhos = new Set([principal.dispositivo.toUpperCase()]);
+          Object.values(principal.conexoes || {}).forEach(v => { if (v) vizinhos.add(v.toUpperCase()); });
+          db.dispositivos.forEach(d => {
+            if (Object.values(d.conexoes || {}).some(v => v.toUpperCase() === tagFoco)) {
+              vizinhos.add(d.dispositivo.toUpperCase());
+            }
+          });
+          listaBase = db.dispositivos.filter(d => vizinhos.has(d.dispositivo.toUpperCase()));
+        }
+      } else if (localFiltro) {
+        listaBase = db.dispositivos.filter(d => (d.local || '').toUpperCase() === localFiltro);
+      }
+
+      // Cria os nós (caixas)
+      listaBase.forEach(disp => {
+        const id = disp.dispositivo.toUpperCase();
+        const mod = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
+        const qtd = mod ? Number(mod.qtd) : 0;
+        const isMulti = qtd > 1;
+
+        nodesMap.set(id, {
+          id: id,
+          label: `${disp.dispositivo}\n(${disp.modelo})`,
+          shape: isMulti ? 'box' : 'ellipse',
+          color: {
+            background: isMulti ? '#0066cc' : '#198754',
+            border: isMulti ? '#004080' : '#0f5132'
+          },
+          font: { color: '#ffffff', size: 13, face: 'Arial' },
+          margin: 10
+        });
+      });
+
+      // Cria as linhas (conexões) e nós amarelos (se houver TAG não cadastrada)
+      listaBase.forEach(disp => {
+        const origem = disp.dispositivo.toUpperCase();
+        const conexoes = disp.conexoes || {};
+
+        Object.keys(conexoes).forEach(portaOrigem => {
+          const destino = (conexoes[portaOrigem] || '').trim().toUpperCase();
+          if (!destino) return;
+
+          // Se o destino ainda não está no mapa, verifica se existe na base ou se é não-cadastrado
+          if (!nodesMap.has(destino)) {
+            const dispDest = db.dispositivos.find(d => d.dispositivo.toUpperCase() === destino);
+            if (dispDest) {
+              nodesMap.set(destino, {
+                id: destino,
+                label: `${dispDest.dispositivo}\n(${dispDest.local})`,
+                shape: 'box',
+                color: { background: '#6c757d', border: '#495057' },
+                font: { color: '#ffffff', size: 12 }
+              });
+            } else {
+              nodesMap.set(destino, {
+                id: destino,
+                label: `${destino}\n(Não cadastrado)`,
+                shape: 'box',
+                color: { background: '#ffc107', border: '#d39e00' },
+                font: { color: '#000000', size: 12 }
+              });
+            }
+          }
+
+          // Evita desenhar duas linhas duplicadas entre o mesmo par de dispositivos
+          const chavePar = [origem, destino].sort().join('--') + '--' + portaOrigem;
+          const chaveParInversa = [origem, destino].sort().join('--');
+
+          // Descobre qual é a porta no lado do destino (se houver vínculo bidirecional)
+          const dispDestObj = db.dispositivos.find(d => d.dispositivo.toUpperCase() === destino);
+          let portaDestino = '';
+          if (dispDestObj && dispDestObj.conexoes) {
+            portaDestino = Object.keys(dispDestObj.conexoes).find(
+              k => (dispDestObj.conexoes[k] || '').toUpperCase() === origem
+            ) || '';
+          }
+
+          const idUnicoLinha = portaDestino
+            ? `${[origem, destino].sort().join('__')}__${[portaOrigem, portaDestino].sort().join('_')}`
+            : `${origem}__${destino}__${portaOrigem}`;
+
+          if (!paresConectados.has(idUnicoLinha)) {
+            paresConectados.add(idUnicoLinha);
+            const textoLinha = portaDestino ? `${portaOrigem} ↔ ${portaDestino}` : portaOrigem;
+
+            edges.push({
+              from: origem,
+              to: destino,
+              label: textoLinha,
+              font: { align: 'top', size: 11, color: '#333', background: '#ffffff' },
+              color: { color: '#666666' },
+              width: 2
+            });
+          }
+        });
+      });
+
+      const container = document.getElementById('rede-container');
+      const data = {
+        nodes: new vis.DataSet(Array.from(nodesMap.values())),
+        edges: new vis.DataSet(edges)
+      };
+
+      const options = {
+        physics: {
+          enabled: true,
+          barnesHut: { gravitationalConstant: -3000, springLength: 140, springConstant: 0.04 }
+        },
+        interaction: { hover: true, navigationButtons: true }
+      };
+
+      network = new vis.Network(container, data, options);
+
+      // Ao dar dois cliques em uma caixinha, foca a topologia nela
+      network.on("doubleClick", function (params) {
+        if (params.nodes.length > 0) {
+          document.getElementById('filtro-tag').value = params.nodes[0];
+          desenharTopologia();
+        }
+      });
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
