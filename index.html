@@ -36,6 +36,28 @@
     .edit-slot-item label { font-size: 11px; color: #555; margin-bottom: 2px; }
     .edit-slot-item input { padding: 8px; font-size: 14px; }
     .login-card { max-width: 360px; margin: 20px auto; border: 1px solid #ccc; border-radius: 8px; padding: 20px; background: #f8f9fa; text-align: center; }
+    /* Modal de Seleção de Porta Bidirecional */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center;
+      z-index: 9999; padding: 16px; box-sizing: border-box;
+    }
+    .modal-box {
+      background: #fff; border-radius: 10px; padding: 20px; width: 100%; max-width: 400px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3); max-height: 85vh; overflow-y: auto;
+    }
+    .modal-box h3 { margin: 0 0 8px 0; font-size: 18px; color: #222; }
+    .modal-box p { margin: 0 0 14px 0; font-size: 13px; color: #555; }
+    .modal-portas-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+    .btn-porta-livre {
+      padding: 12px 8px; background: #0066cc; color: #fff; border: none; border-radius: 6px;
+      font-weight: bold; font-size: 14px; cursor: pointer; text-align: center;
+    }
+    .btn-porta-livre:active { background: #004c99; }
+    .btn-porta-ocupada {
+      padding: 12px 8px; background: #e9ecef; color: #777; border: 1px solid #ccc; border-radius: 6px;
+      font-size: 12px; cursor: not-allowed; text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -145,6 +167,16 @@
     </div>
   </div>
 
+  <!-- MODAL SELEÇÃO DE PORTA BIDIRECIONAL -->
+  <div id="modal-porta" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <h3 id="modal-porta-titulo">Conectar TAG</h3>
+      <p id="modal-porta-subtitulo">Selecione uma porta livre:</p>
+      <div id="modal-porta-lista" class="modal-portas-grid"></div>
+      <button class="btn btn-sec" style="width:100%;" id="btn-cancelar-modal-porta">Cancelar</button>
+    </div>
+  </div>
+  
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxoGFV97MvaGKqTsjbORCDs2ImJ07Qa7pmMOwRUdNYFTqPhDgsCFI0SpXDlUPyPsOg0JQ/exec";
 
@@ -436,7 +468,7 @@
       document.getElementById('btn-cancelar-disp').style.display = 'none';
     }
 
-    function salvarDispositivo() {
+    async function salvarDispositivo() {
       const nomeOriginal = document.getElementById('edit-disp-original').value;
       const dispositivo = document.getElementById('novo-disp-nome').value.trim().toUpperCase();
       const modelo = document.getElementById('novo-disp-modelo').value;
@@ -450,7 +482,8 @@
       const acoesDePortaParaEnviar = [];
       let houveCancelamentoOuBloqueio = false;
 
-      inputsCon.forEach((inp) => {
+      // Usa for...of para poder aguardar (await) o clique do usuário no modal de cada porta alterada
+      for (const inp of inputsCon) {
         const labelPorta = inp.dataset.label.trim();
         const chavePorta = labelPorta.toUpperCase();
         const valorAntigo = (dispAntigo && dispAntigo.conexoes && dispAntigo.conexoes[chavePorta])
@@ -458,7 +491,7 @@
           : '';
         const valorNovo = inp.value.trim().toUpperCase();
 
-        if (valorAntigo === valorNovo) return;
+        if (valorAntigo === valorNovo) continue;
 
         if (!valorNovo) {
           delete conexoesFinais[chavePorta];
@@ -471,10 +504,11 @@
             });
             if (valorAntigo) desvincularDestinoBidirecional(valorAntigo, dispositivo);
           }
-          return;
+          continue;
         }
 
-        const resultadoVinculo = vincularDestinoBidirecional(valorNovo, dispositivo);
+        // Aguarda a seleção clicável no modal
+        const resultadoVinculo = await vincularDestinoBidirecional(valorNovo, dispositivo);
 
         if (resultadoVinculo.sucesso) {
           conexoesFinais[chavePorta] = valorNovo;
@@ -491,10 +525,11 @@
             acoesDePortaParaEnviar.push(resultadoVinculo.acaoDestino);
           }
         } else {
+          // Cancelado: volta o campo para o estado original da base
           inp.value = valorAntigo;
           houveCancelamentoOuBloqueio = true;
         }
-      });
+      }
 
       if (houveCancelamentoOuBloqueio) return;
 
@@ -529,65 +564,92 @@
 
     // --- VALIDAÇÃO BIDIRECIONAL ESTRITA (SÓ PERMITE SE ESTIVER LIVRE) ---
     function vincularDestinoBidirecional(nomeDestino, nomeOrigem) {
-      const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestino);
-      if (!dispDest) return { sucesso: true, acaoDestino: null };
+      return new Promise((resolve) => {
+        const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestino);
+        if (!dispDest) return resolve({ sucesso: true, acaoDestino: null });
 
-      const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDest.modelo.trim().toUpperCase());
-      if (!modDest || Number(modDest.qtd) === 0) return { sucesso: true, acaoDestino: null };
+        const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDest.modelo.trim().toUpperCase());
+        if (!modDest || Number(modDest.qtd) === 0) return resolve({ sucesso: true, acaoDestino: null });
 
-      const qtdPortas = Number(modDest.qtd);
-      let labelPortaDest = '';
+        const qtdPortas = Number(modDest.qtd);
+        if (!dispDest.conexoes) dispDest.conexoes = {};
 
-      if (qtdPortas === 1) {
-        labelPortaDest = (modDest.descricoes[0] || 'Con 1').trim();
-      } else {
-        const resumoPortas = [];
+        // Se o destino tem apenas 1 porta, valida direto sem precisar abrir o modal
+        if (qtdPortas === 1) {
+          const labelPortaDest = (modDest.descricoes[0] || 'Con 1').trim();
+          const chavePortaDest = labelPortaDest.toUpperCase();
+          const valorAtualDest = (dispDest.conexoes[chavePortaDest] || '').trim().toUpperCase();
+
+          if (valorAtualDest === nomeOrigem) return resolve({ sucesso: true, acaoDestino: null });
+
+          if (valorAtualDest && valorAtualDest !== '') {
+            alert(`🚫 VÍNCULO BLOQUEADO:\nA porta "${labelPortaDest}" de "${nomeDestino}" já está ocupada por "${valorAtualDest}".\n\nO campo foi revertido para o valor anterior.`);
+            return resolve({ sucesso: false });
+          }
+
+          dispDest.conexoes[chavePortaDest] = nomeOrigem;
+          return resolve({
+            sucesso: true,
+            acaoDestino: {
+              acao: 'editar_porta',
+              dispositivo: dispDest.dispositivo,
+              labelSlot: labelPortaDest,
+              novoValor: nomeOrigem
+            }
+          });
+        }
+
+        // Se o destino tem múltiplas portas, abre o Modal com botões selecionáveis
+        const modal = document.getElementById('modal-porta');
+        const lista = document.getElementById('modal-porta-lista');
+        document.getElementById('modal-porta-titulo').innerText = `Conectar em ${nomeDestino}`;
+        document.getElementById('modal-porta-subtitulo').innerText = `Toque na porta livre onde deseja ligar ${nomeOrigem}:`;
+        lista.innerHTML = '';
+
         for (let i = 0; i < qtdPortas; i++) {
           const nomePorta = (modDest.descricoes[i] || `Con ${i + 1}`).trim();
-          const ocupante = (dispDest.conexoes && dispDest.conexoes[nomePorta.toUpperCase()]) || 'LIVRE';
-          resumoPortas.push(`• ${nomePorta}: ${ocupante}`);
+          const chavePorta = nomePorta.toUpperCase();
+          const ocupante = (dispDest.conexoes[chavePorta] || '').trim().toUpperCase();
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+
+          if (!ocupante || ocupante === nomeOrigem) {
+            btn.className = 'btn-porta-livre';
+            btn.innerText = nomePorta;
+            btn.onclick = () => {
+              modal.style.display = 'none';
+              if (ocupante === nomeOrigem) {
+                resolve({ sucesso: true, acaoDestino: null });
+              } else {
+                dispDest.conexoes[chavePorta] = nomeOrigem;
+                resolve({
+                  sucesso: true,
+                  acaoDestino: {
+                    acao: 'editar_porta',
+                    dispositivo: dispDest.dispositivo,
+                    labelSlot: nomePorta,
+                    novoValor: nomeOrigem
+                  }
+                });
+              }
+            };
+          } else {
+            btn.className = 'btn-porta-ocupada';
+            btn.disabled = true;
+            btn.innerHTML = `<strong>${nomePorta}</strong><br><small>Ocupada: ${ocupante}</small>`;
+          }
+
+          lista.appendChild(btn);
         }
 
-        const resposta = prompt(
-          `Em qual porta LIVRE de "${nomeDestino}" deseja conectar "${nomeOrigem}"?\n\nPortas de ${nomeDestino}:\n${resumoPortas.join('\n')}\n\nDigite o nome da porta:`
-        );
+        document.getElementById('btn-cancelar-modal-porta').onclick = () => {
+          modal.style.display = 'none';
+          resolve({ sucesso: false });
+        };
 
-        if (resposta === null || !resposta.trim()) return { sucesso: false };
-
-        const portaDigitada = resposta.trim().toUpperCase();
-        const portaEncontrada = modDest.descricoes.find(desc => desc.trim().toUpperCase() === portaDigitada);
-
-        if (!portaEncontrada) {
-          alert(`A porta "${portaDigitada}" não existe no modelo ${dispDest.modelo}. A alteração foi cancelada.`);
-          return { sucesso: false };
-        }
-        labelPortaDest = portaEncontrada.trim();
-      }
-
-      const chavePortaDest = labelPortaDest.toUpperCase();
-      if (!dispDest.conexoes) dispDest.conexoes = {};
-      const valorAtualDest = (dispDest.conexoes[chavePortaDest] || '').trim().toUpperCase();
-
-      if (valorAtualDest === nomeOrigem) return { sucesso: true, acaoDestino: null };
-
-      if (valorAtualDest && valorAtualDest !== '') {
-        alert(
-          `🚫 VÍNCULO BLOQUEADO:\nA porta "${labelPortaDest}" de "${nomeDestino}" já está ocupada por "${valorAtualDest}".\n\nLibere a porta em "${nomeDestino}" primeiro. O campo foi revertido para o valor anterior.`
-        );
-        return { sucesso: false };
-      }
-
-      dispDest.conexoes[chavePortaDest] = nomeOrigem;
-
-      return {
-        sucesso: true,
-        acaoDestino: {
-          acao: 'editar_porta',
-          dispositivo: dispDest.dispositivo,
-          labelSlot: labelPortaDest,
-          novoValor: nomeOrigem
-        }
-      };
+        modal.style.display = 'flex';
+      });
     }
 
     // --- FUNÇÃO BIDIRECIONAL: LIBERAR PORTA NO DESTINO AO DESCONECTAR ---
