@@ -1,27 +1,34 @@
-const CACHE_NAME = 'gestao-conexoes-v6';
+const CACHE_NAME = 'gestao-conexoes-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icone-512.png'];
 
 self.addEventListener('install', (e) => {
-  self.skipWaiting(); // Força o novo Service Worker a assumir na hora
+  self.skipWaiting();
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
 });
 
-// Apaga o cache da versão anterior automaticamente
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       );
-    })
+    }).then(() => self.clients.claim())
   );
 });
 
+// Tenta sempre baixar a versão mais nova da internet; se estiver offline, usa o cache
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || e.request.url.includes('https://google.com')) {
     return;
   }
+
   e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request))
+    fetch(e.request)
+      .then((res) => {
+        const resClone = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, resClone));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
