@@ -417,62 +417,91 @@
       if (!dispositivo || !modelo) return alert("Preencha o nome e escolha o modelo.");
 
       const inputsCon = Array.from(document.querySelectorAll('.input-conexao-form'));
-      const novasConexoes = inputsCon.map(inp => inp.value.trim().toUpperCase());
+      const dispAntigo = nomeOriginal ? db.dispositivos.find(d => d.dispositivo === nomeOriginal) : null;
+      const conexoesFinais = [];
+      const acoesDePortaParaEnviar = [];
+      let houveCancelamentoOuBloqueio = false;
 
-      if (nomeOriginal) {
-        // --- MODO EDIÇÃO ---
-        const dispAntigo = db.dispositivos.find(d => d.dispositivo === nomeOriginal);
-        if (dispAntigo) {
-          if (dispAntigo.dispositivo !== dispositivo || dispAntigo.modelo !== modelo || dispAntigo.local !== local) {
-            enfileirarAcao({
-              acao: 'editar_cabecalho_disp',
-              dispositivoOriginal: nomeOriginal,
-              dispositivo, modelo, local
-            });
-          }
+      // 1. Valida e processa cada porta antes de salvar
+      inputsCon.forEach((inp, idx) => {
+        const valorAntigo = dispAntigo ? (dispAntigo.conexoes[idx] || '').trim().toUpperCase() : '';
+        const valorNovo = inp.value.trim().toUpperCase();
 
-          inputsCon.forEach((inp, idx) => {
-            const valorAntigo = (dispAntigo.conexoes[idx] || '').trim().toUpperCase();
-            const valorNovo = inp.value.trim().toUpperCase();
-
-            if (valorAntigo !== valorNovo) {
-              // 1. Salva a alteração na porta do dispositivo atual
-              enfileirarAcao({
-                acao: 'editar_porta',
-                dispositivo: dispositivo,
-                indiceSlot: idx,
-                labelSlot: inp.dataset.label,
-                novoValor: valorNovo
-              });
-
-              // 2. Se tinha um dispositivo antigo ligado aqui e foi removido/trocado, oferece desconectar lá
-              if (valorAntigo) {
-                desvincularDestinoBidirecional(valorAntigo, dispositivo);
-              }
-
-              // 3. Se informou um novo dispositivo, faz o vínculo bidirecional nele
-              if (valorNovo) {
-                vincularDestinoBidirecional(valorNovo, dispositivo);
-              }
-            }
-          });
-
-          dispAntigo.dispositivo = dispositivo;
-          dispAntigo.modelo = modelo;
-          dispAntigo.local = local;
-          dispAntigo.conexoes = novasConexoes;
+        // Se não mudou nada nessa porta, mantém como está
+        if (valorAntigo === valorNovo) {
+          conexoesFinais.push(valorNovo);
+          return;
         }
-      } else {
-        // --- MODO NOVO CADASTRO ---
-        db.dispositivos.push({ dispositivo, modelo, local, conexoes: novasConexoes });
-        enfileirarAcao({ acao: 'novo_dispositivo', dispositivo, modelo, local, conexoes: novasConexoes });
 
-        // Faz o vínculo bidirecional para cada porta já preenchida no cadastro
-        novasConexoes.forEach(valorNovo => {
-          if (valorNovo) {
-            vincularDestinoBidirecional(valorNovo, dispositivo);
+        // Se apagou uma conexão existente
+        if (!valorNovo) {
+          conexoesFinais.push('');
+          if (dispAntigo) {
+            acoesDePortaParaEnviar.push({
+              acao: 'editar_porta',
+              dispositivo: dispositivo,
+              indiceSlot: idx,
+              labelSlot: inp.dataset.label,
+              novoValor: ''
+            });
+            if (valorAntigo) desvincularDestinoBidirecional(valorAntigo, dispositivo);
           }
-        });
+          return;
+        }
+
+        // Se preencheu um novo dispositivo: tenta validar o vínculo bidirecional
+        const resultadoVinculo = vincularDestinoBidirecional(valorNovo, dispositivo);
+
+        if (resultadoVinculo.sucesso) {
+          // Sucesso: aceita o novo valor e agenda a gravação
+          conexoesFinais.push(valorNovo);
+          if (dispAntigo) {
+            acoesDePortaParaEnviar.push({
+              acao: 'editar_porta',
+              dispositivo: dispositivo,
+              indiceSlot: idx,
+              labelSlot: inp.dataset.label,
+              novoValor: valorNovo
+            });
+            if (valorAntigo) desvincularDestinoBidirecional(valorAntigo, dispositivo);
+          }
+          // Se o destino existia na base e estava livre, agenda a gravação no destino também
+          if (resultadoVinculo.acaoDestino) {
+            acoesDePortaParaEnviar.push(resultadoVinculo.acaoDestino);
+          }
+        } else {
+          // Cancelado ou Bloqueado: reverte o campo na tela para o valor original da base
+          inp.value = valorAntigo;
+          conexoesFinais.push(valorAntigo);
+          houveCancelamentoOuBloqueio = true;
+        }
+      });
+
+      // Se alguma porta foi bloqueada ou cancelada, interrompe o fechamento para você ver o campo revertido
+      if (houveCancelamentoOuBloqueio) {
+        return;
+      }
+
+      // 2. Tudo validado: salva no cache local e enfileira para a planilha
+      if (dispAntigo) {
+        if (dispAntigo.dispositivo !== dispositivo || dispAntigo.modelo !== modelo || dispAntigo.local !== local) {
+          enfileirarAcao({
+            acao: 'editar_cabecalho_disp',
+            dispositivoOriginal: nomeOriginal,
+            dispositivo, modelo, local
+          });
+        }
+
+        acoesDePortaParaEnviar.forEach(acao => enfileirarAcao(acao));
+
+        dispAntigo.dispositivo = dispositivo;
+        dispAntigo.modelo = modelo;
+        dispAntigo.local = local;
+        dispAntigo.conexoes = conexoesFinais;
+      } else {
+        db.dispositivos.push({ dispositivo, modelo, local, conexoes: conexoesFinais });
+        enfileirarAcao({ acao: 'novo_dispositivo', dispositivo, modelo, local, conexoes: conexoesFinais });
+        acoesDePortaParaEnviar.forEach(acao => enfileirarAcao(acao));
       }
 
       localStorage.setItem('db_cache', JSON.stringify(db));
@@ -484,22 +513,26 @@
       processarFila();
     }
 
-    // --- FUNÇÃO BIDIRECIONAL: CONECTAR NO DESTINO ---
+    // --- VALIDAÇÃO BIDIRECIONAL ESTRITA (SÓ PERMITE SE ESTIVER LIVRE) ---
     function vincularDestinoBidirecional(nomeDestino, nomeOrigem) {
       const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestino);
-      if (!dispDest) return; // Se o destino ainda não existe na base, não faz nada
+      
+      // Se o dispositivo digitado ainda não está cadastrado na base (botão amarelo), permite salvar normalmente
+      if (!dispDest) {
+        return { sucesso: true, acaoDestino: null };
+      }
 
       const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDest.modelo.trim().toUpperCase());
-      if (!modDest || Number(modDest.qtd) === 0) return;
+      if (!modDest || Number(modDest.qtd) === 0) {
+        return { sucesso: true, acaoDestino: null };
+      }
 
       const qtdPortas = Number(modDest.qtd);
       let indiceEscolhido = -1;
 
       if (qtdPortas === 1) {
-        // Destino tem apenas 1 porta (ex: transmissor)
         indiceEscolhido = 0;
       } else {
-        // Destino tem múltiplas portas: monta a lista visual e pergunta o nome da porta
         const resumoPortas = [];
         for (let i = 0; i < qtdPortas; i++) {
           const nomePorta = modDest.descricoes[i] || `Con ${i + 1}`;
@@ -508,48 +541,55 @@
         }
 
         const resposta = prompt(
-          `Em qual porta de "${nomeDestino}" deseja conectar "${nomeOrigem}"?\n\nPortas disponíveis:\n${resumoPortas.join('\n')}\n\nDigite o nome da porta (ou deixe vazio para não vincular lá):`
+          `Em qual porta LIVRE de "${nomeDestino}" deseja conectar "${nomeOrigem}"?\n\nPortas de ${nomeDestino}:\n${resumoPortas.join('\n')}\n\nDigite o nome da porta:`
         );
 
-        if (!resposta || !resposta.trim()) return; // Usuário cancelou ou deixou em branco
+        // Se clicou em Cancelar ou deixou vazio, aborta e reverte o campo
+        if (resposta === null || !resposta.trim()) {
+          return { sucesso: false };
+        }
 
         const portaDigitada = resposta.trim().toUpperCase();
         indiceEscolhido = modDest.descricoes.findIndex(desc => desc.trim().toUpperCase() === portaDigitada);
 
         if (indiceEscolhido === -1) {
-          alert(`A porta "${portaDigitada}" não existe no modelo ${dispDest.modelo}. O vínculo automático em ${nomeDestino} não foi feito.`);
-          return;
+          alert(`A porta "${portaDigitada}" não existe no modelo ${dispDest.modelo}. A alteração foi cancelada.`);
+          return { sucesso: false };
         }
       }
 
       const labelPortaDest = modDest.descricoes[indiceEscolhido] || `Con ${indiceEscolhido + 1}`;
       const valorAtualDest = (dispDest.conexoes[indiceEscolhido] || '').trim().toUpperCase();
 
-      // Se já estiver conectado ao próprio dispositivo de origem, não precisa fazer nada
-      if (valorAtualDest === nomeOrigem) return;
-
-      // Se já houver OUTRO dispositivo ocupado na porta de destino, pede confirmação antes de sobrescrever
-      if (valorAtualDest && valorAtualDest !== '') {
-        const confirmarTroca = confirm(
-          `⚠️ CONFLITO EM ${nomeDestino} (${labelPortaDest}):\nEssa porta já está conectada em "${valorAtualDest}".\n\nDeseja substituir por "${nomeOrigem}"?`
-        );
-        if (!confirmarTroca) return;
+      // Se já estiver vinculado ao próprio dispositivo de origem, está tudo certo
+      if (valorAtualDest === nomeOrigem) {
+        return { sucesso: true, acaoDestino: null };
       }
 
-      // Garante que o array de conexões tenha tamanho suficiente e atualiza o cache local
+      // BLOQUEIO: Se já houver outro dispositivo na porta de destino, impede e reverte
+      if (valorAtualDest && valorAtualDest !== '') {
+        alert(
+          `🚫 VÍNCULO BLOQUEADO:\nA porta "${labelPortaDest}" de "${nomeDestino}" já está ocupada por "${valorAtualDest}".\n\nLibere a porta em "${nomeDestino}" primeiro. O campo foi revertido para o valor anterior.`
+        );
+        return { sucesso: false };
+      }
+
+      // Se chegou aqui, a porta de destino está LIVRE: atualiza o cache local do destino
       while (dispDest.conexoes.length <= indiceEscolhido) {
         dispDest.conexoes.push('');
       }
       dispDest.conexoes[indiceEscolhido] = nomeOrigem;
 
-      // Enfileira a atualização porta a porta para a planilha e grava no Histórico
-      enfileirarAcao({
-        acao: 'editar_porta',
-        dispositivo: dispDest.dispositivo,
-        indiceSlot: indiceEscolhido,
-        labelSlot: labelPortaDest,
-        novoValor: nomeOrigem
-      });
+      return {
+        sucesso: true,
+        acaoDestino: {
+          acao: 'editar_porta',
+          dispositivo: dispDest.dispositivo,
+          indiceSlot: indiceEscolhido,
+          labelSlot: labelPortaDest,
+          novoValor: nomeOrigem
+        }
+      };
     }
 
     // --- FUNÇÃO BIDIRECIONAL: LIBERAR PORTA NO DESTINO AO DESCONECTAR ---
