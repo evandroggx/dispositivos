@@ -90,6 +90,14 @@
 
   <!-- TELA 2: DISPOSITIVOS -->
   <div id="tela-dispositivos" style="display:none;">
+    <div class="box">
+      <label>Buscar Dispositivo para Editar:</label>
+      <div class="row" style="margin-bottom:0;">
+        <input type="text" id="busca-edit-disp" list="sugestoes-dispositivos" placeholder="Selecione ou digite (ex: CJF100)" oninput="buscarParaEditarDisp()" />
+        <button class="btn btn-sec" onclick="limparBuscaEditDisp()">Limpar</button>
+      </div>
+    </div>
+
     <div class="box" id="box-form-disp">
       <label id="titulo-form-disp">Cadastrar Novo Dispositivo</label>
       <input type="hidden" id="edit-disp-original" />
@@ -104,11 +112,19 @@
         <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-disp" onclick="cancelarEdicaoDisp()">Cancelar</button>
       </div>
     </div>
-    <div id="lista-dispositivos"></div>
   </div>
 
   <!-- TELA 3: MODELOS -->
   <div id="tela-modelos" style="display:none;">
+    <div class="box">
+      <label>Buscar Modelo para Editar:</label>
+      <div class="row" style="margin-bottom:0;">
+        <input type="text" id="busca-edit-mod" list="sugestoes-modelos" placeholder="Selecione ou digite o modelo..." oninput="buscarParaEditarMod()" />
+        <datalist id="sugestoes-modelos"></datalist>
+        <button class="btn btn-sec" onclick="limparBuscaEditMod()">Limpar</button>
+      </div>
+    </div>
+
     <div class="box" id="box-form-mod">
       <label id="titulo-form-mod">Cadastrar Novo Modelo</label>
       <input type="hidden" id="edit-mod-original" />
@@ -124,7 +140,6 @@
         <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-mod" onclick="cancelarEdicaoMod()">Cancelar</button>
       </div>
     </div>
-    <div id="lista-modelos"></div>
   </div>
 
   <script>
@@ -668,40 +683,53 @@
       processarFila();
     }
 
+    // --- BUSCA NAS ABAS DE EDIÇÃO ---
+    function buscarParaEditarDisp() {
+      const termo = document.getElementById('busca-edit-disp').value.trim().toUpperCase();
+      const disp = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === termo);
+      if (disp) {
+        prepararEdicaoDisp(disp.dispositivo);
+      }
+    }
+
+    function limparBuscaEditDisp() {
+      document.getElementById('busca-edit-disp').value = '';
+      cancelarEdicaoDisp();
+    }
+
+    function buscarParaEditarMod() {
+      const termo = document.getElementById('busca-edit-mod').value.trim().toUpperCase();
+      const mod = db.modelos.find(m => m.modelo.trim().toUpperCase() === termo);
+      if (mod) {
+        prepararEdicaoMod(mod.modelo);
+      }
+    }
+
+    function limparBuscaEditMod() {
+      document.getElementById('busca-edit-mod').value = '';
+      cancelarEdicaoMod();
+    }
+    
     // --- ATUALIZAÇÃO DAS LISTAS ---
     function atualizarListas() {
       const selectMod = document.getElementById('novo-disp-modelo');
       const valorAtualSelect = selectMod.value;
       selectMod.innerHTML = '<option value="">Selecione o Modelo...</option>';
 
-      const listaMod = document.getElementById('lista-modelos');
-      listaMod.innerHTML = '';
+      const datalistMod = document.getElementById('sugestoes-modelos');
+      datalistMod.innerHTML = '';
 
       db.modelos.forEach(m => {
         selectMod.innerHTML += `<option value="${m.modelo}">${m.modelo} (${m.qtd} con.)</option>`;
-        listaMod.innerHTML += `
-          <div class="list-item">
-            <div><strong>${m.modelo}</strong><br><small>${m.qtd} conexões (${m.descricoes.join(', ')})</small></div>
-            <button class="btn btn-warn btn-sm" onclick="prepararEdicaoMod('${m.modelo}')">Editar</button>
-          </div>`;
+        datalistMod.innerHTML += `<option value="${m.modelo}">${m.qtd} conexões (${m.descricoes.join(', ')})</option>`;
       });
       selectMod.value = valorAtualSelect;
 
-      const listaDisp = document.getElementById('lista-dispositivos');
-      listaDisp.innerHTML = '';
       const datalistDisp = document.getElementById('sugestoes-dispositivos');
       datalistDisp.innerHTML = '';
 
       db.dispositivos.forEach(d => {
         datalistDisp.innerHTML += `<option value="${d.dispositivo}">${d.modelo} - ${d.local}</option>`;
-        listaDisp.innerHTML += `
-          <div class="list-item">
-            <div style="flex:1; cursor:pointer;" onclick="abrirDoHistorico('${d.dispositivo}')">
-              <strong>${d.dispositivo}</strong><br><small>${d.modelo} - ${d.local}</small>
-            </div>
-            <button class="btn btn-warn btn-sm" onclick="prepararEdicaoDisp('${d.dispositivo}')">Editar</button>
-            <button class="btn btn-sm" onclick="abrirDoHistorico('${d.dispositivo}')">Abrir</button>
-          </div>`;
       });
     }
 
