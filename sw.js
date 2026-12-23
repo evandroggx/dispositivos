@@ -1,6 +1,12 @@
-const CACHE_NAME = 'gestao-conexoes-v19';
-const ASSETS = ['./', './index.html', './topologia.html', './manifest.json', './icone-512.png'];
-
+const CACHE_NAME = 'gestao-conexoes-v20';
+const ASSETS = [
+  './',
+  './index.html',
+  './topologia.html',
+  './manifest.json',
+  './icone-512.png',
+  'https://jsdelivr.net'
+];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
