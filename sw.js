@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gestao-conexoes-v25';
+const CACHE_NAME = 'gestao-conexoes-v26';
 const ASSETS = [
   './',
   './index.html',
