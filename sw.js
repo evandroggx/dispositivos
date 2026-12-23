@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gestao-conexoes-v18';
+const CACHE_NAME = 'gestao-conexoes-v19';
 const ASSETS = ['./', './index.html', './topologia.html', './manifest.json', './icone-512.png'];
 
 self.addEventListener('install', (e) => {
