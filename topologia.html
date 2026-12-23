@@ -6,12 +6,14 @@
   <title>Topologia de TAGs</title>
   <script src="./vis-network.min.js"></script> 
   <style>
-    body, html {
+     body, html {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
-      overflow: hidden; /* Impede a barra de rolagem de crescer infinitamente */
+      height: 100dvh; /* Usa a altura dinâmica real da tela do celular/PC */
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
       font-family: Arial, sans-serif;
       background: #f4f6f9;
     }
@@ -22,11 +24,18 @@
     .toolbar { background: #fff; padding: 10px; border-bottom: 1px solid #ddd; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .toolbar select, .toolbar input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; flex: 1; min-width: 130px; }
     .toolbar button { padding: 8px 12px; background: #e9ecef; border: 1px solid #ccc; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
-    
-    #rede-container {
-      width: 100%;
-      height: calc(100vh - 110px); /* Altura fixa descontando o cabeçalho e a barra de filtros */
+    #area-mapa {
+      flex: 1;
       position: relative;
+      width: 100%;
+      min-height: 0; /* Impede que o flex estoure a altura */
+    }
+    #rede-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
     }
     .legenda { position: absolute; bottom: 12px; left: 12px; background: rgba(255,255,255,0.92); padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 11px; pointer-events: none; }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
@@ -48,7 +57,9 @@
     <button onclick="limparFiltros()">Mostrar Tudo</button>
   </div>
 
-  <div id="rede-container"></div>
+  <div id="area-mapa">
+    <div id="rede-container"></div>
+  </div>
 
   <div class="legenda">
     <div><span class="dot" style="background:#0066cc;"></span>Múltiplas Portas (Caixa/Switch)</div>
