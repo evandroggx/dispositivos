@@ -724,6 +724,10 @@
     
     // --- ATUALIZAÇÃO DAS LISTAS ---
     function atualizarListas() {
+      // Ordena dispositivos e modelos em ordem alfabética natural (ex: CJF2 antes de CJF10)
+      db.modelos.sort((a, b) => a.modelo.localeCompare(b.modelo, 'pt-BR', { numeric: true }));
+      db.dispositivos.sort((a, b) => a.dispositivo.localeCompare(b.dispositivo, 'pt-BR', { numeric: true }));
+      
       const selectMod = document.getElementById('novo-disp-modelo');
       const valorAtualSelect = selectMod.value;
       selectMod.innerHTML = '<option value="">Selecione o Modelo...</option>';
