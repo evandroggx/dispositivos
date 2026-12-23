@@ -508,7 +508,7 @@
         }
 
         // Aguarda a seleção clicável no modal
-        const resultadoVinculo = await vincularDestinoBidirecional(valorNovo, dispositivo);
+        const resultadoVinculo = await vincularDestinoBidirecional(valorNovo, dispositivo, labelPorta);
 
         if (resultadoVinculo.sucesso) {
           conexoesFinais[chavePorta] = valorNovo;
@@ -563,7 +563,7 @@
     }
 
     // --- VALIDAÇÃO BIDIRECIONAL ESTRITA (SÓ PERMITE SE ESTIVER LIVRE) ---
-    function vincularDestinoBidirecional(nomeDestino, nomeOrigem) {
+    function vincularDestinoBidirecional(nomeDestino, nomeOrigem, portaOrigem = '') {
       return new Promise((resolve) => {
         const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestino);
         if (!dispDest) return resolve({ sucesso: true, acaoDestino: null });
@@ -602,8 +602,10 @@
         // Se o destino tem múltiplas portas, abre o Modal com botões selecionáveis
         const modal = document.getElementById('modal-porta');
         const lista = document.getElementById('modal-porta-lista');
+        const origemFormatada = portaOrigem ? `${nomeOrigem} (${portaOrigem})` : nomeOrigem;
+        
         document.getElementById('modal-porta-titulo').innerText = `Conectar em ${nomeDestino}`;
-        document.getElementById('modal-porta-subtitulo').innerText = `Toque na porta livre onde deseja ligar ${nomeOrigem}:`;
+        document.getElementById('modal-porta-subtitulo').innerText = `Toque na porta livre onde deseja ligar ${origemFormatada}:`;
         lista.innerHTML = '';
 
         for (let i = 0; i < qtdPortas; i++) {
