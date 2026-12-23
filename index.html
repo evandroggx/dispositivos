@@ -326,15 +326,15 @@
 
       for (let i = 0; i < qtdSlots; i++) {
         const labelSlot = descricoes[i] || `Con ${i + 1}`;
-        const valorAtual = disp.conexoes[i] ? disp.conexoes[i].trim() : '';
+        const chavePorta = labelSlot.trim().toUpperCase();
+        // Busca exatamente pelo NOME da porta (ex: TIN ou S1), independente da ordem
+        const valorAtual = (disp.conexoes && disp.conexoes[chavePorta]) ? disp.conexoes[chavePorta].trim() : '';
         const textoBotao = valorAtual ? valorAtual : 'LIVRE';
-        
-        // Verifica se o dispositivo conectado já existe na base de dados
-        const existeNaBase = valorAtual 
-          ? db.dispositivos.some(d => d.dispositivo.trim().toUpperCase() === valorAtual.toUpperCase()) 
+
+        const existeNaBase = valorAtual
+          ? db.dispositivos.some(d => d.dispositivo.trim().toUpperCase() === valorAtual.toUpperCase())
           : false;
 
-        // Define a cor: cinza (vazio), azul (cadastrado) ou amarelo (não cadastrado)
         let classeExtra = '';
         if (!valorAtual) {
           classeExtra = 'vazio';
@@ -387,7 +387,7 @@
     }
     
     // --- TELA DISPOSITIVOS (SINCRONIZAÇÃO PORTA A PORTA) ---
-    function renderizarCamposConexaoForm(valoresAtuais = []) {
+    function renderizarCamposConexaoForm(conexoesObj = {}) {
       const modeloSel = document.getElementById('novo-disp-modelo').value;
       const container = document.getElementById('container-campos-conexoes');
       container.innerHTML = '';
@@ -398,7 +398,8 @@
       const qtd = Number(mod.qtd) || 0;
       for (let i = 0; i < qtd; i++) {
         const label = mod.descricoes[i] || `Con ${i + 1}`;
-        const val = valoresAtuais[i] || '';
+        const chavePorta = label.trim().toUpperCase();
+        const val = (conexoesObj && conexoesObj[chavePorta]) ? conexoesObj[chavePorta] : '';
         container.innerHTML += `
           <div class="edit-slot-item">
             <label>${label}</label>
@@ -417,7 +418,7 @@
       document.getElementById('novo-disp-modelo').value = disp.modelo;
       document.getElementById('novo-disp-local').value = disp.local;
 
-      renderizarCamposConexaoForm(disp.conexoes);
+      renderizarCamposConexaoForm(disp.conexoes || {});
 
       document.getElementById('btn-salvar-disp').innerText = 'Salvar Alterações';
       document.getElementById('btn-cancelar-disp').style.display = 'block';
@@ -445,30 +446,27 @@
 
       const inputsCon = Array.from(document.querySelectorAll('.input-conexao-form'));
       const dispAntigo = nomeOriginal ? db.dispositivos.find(d => d.dispositivo === nomeOriginal) : null;
-      const conexoesFinais = [];
+      const conexoesFinais = dispAntigo && dispAntigo.conexoes ? { ...dispAntigo.conexoes } : {};
       const acoesDePortaParaEnviar = [];
       let houveCancelamentoOuBloqueio = false;
 
-      // 1. Valida e processa cada porta antes de salvar
-      inputsCon.forEach((inp, idx) => {
-        const valorAntigo = dispAntigo ? (dispAntigo.conexoes[idx] || '').trim().toUpperCase() : '';
+      inputsCon.forEach((inp) => {
+        const labelPorta = inp.dataset.label.trim();
+        const chavePorta = labelPorta.toUpperCase();
+        const valorAntigo = (dispAntigo && dispAntigo.conexoes && dispAntigo.conexoes[chavePorta])
+          ? dispAntigo.conexoes[chavePorta].trim().toUpperCase()
+          : '';
         const valorNovo = inp.value.trim().toUpperCase();
 
-        // Se não mudou nada nessa porta, mantém como está
-        if (valorAntigo === valorNovo) {
-          conexoesFinais.push(valorNovo);
-          return;
-        }
+        if (valorAntigo === valorNovo) return;
 
-        // Se apagou uma conexão existente
         if (!valorNovo) {
-          conexoesFinais.push('');
+          delete conexoesFinais[chavePorta];
           if (dispAntigo) {
             acoesDePortaParaEnviar.push({
               acao: 'editar_porta',
               dispositivo: dispositivo,
-              indiceSlot: idx,
-              labelSlot: inp.dataset.label,
+              labelSlot: labelPorta,
               novoValor: ''
             });
             if (valorAntigo) desvincularDestinoBidirecional(valorAntigo, dispositivo);
@@ -476,40 +474,30 @@
           return;
         }
 
-        // Se preencheu um novo dispositivo: tenta validar o vínculo bidirecional
         const resultadoVinculo = vincularDestinoBidirecional(valorNovo, dispositivo);
 
         if (resultadoVinculo.sucesso) {
-          // Sucesso: aceita o novo valor e agenda a gravação
-          conexoesFinais.push(valorNovo);
+          conexoesFinais[chavePorta] = valorNovo;
           if (dispAntigo) {
             acoesDePortaParaEnviar.push({
               acao: 'editar_porta',
               dispositivo: dispositivo,
-              indiceSlot: idx,
-              labelSlot: inp.dataset.label,
+              labelSlot: labelPorta,
               novoValor: valorNovo
             });
             if (valorAntigo) desvincularDestinoBidirecional(valorAntigo, dispositivo);
           }
-          // Se o destino existia na base e estava livre, agenda a gravação no destino também
           if (resultadoVinculo.acaoDestino) {
             acoesDePortaParaEnviar.push(resultadoVinculo.acaoDestino);
           }
         } else {
-          // Cancelado ou Bloqueado: reverte o campo na tela para o valor original da base
           inp.value = valorAntigo;
-          conexoesFinais.push(valorAntigo);
           houveCancelamentoOuBloqueio = true;
         }
       });
 
-      // Se alguma porta foi bloqueada ou cancelada, interrompe o fechamento para você ver o campo revertido
-      if (houveCancelamentoOuBloqueio) {
-        return;
-      }
+      if (houveCancelamentoOuBloqueio) return;
 
-      // 2. Tudo validado: salva no cache local e enfileira para a planilha
       if (dispAntigo) {
         if (dispAntigo.dispositivo !== dispositivo || dispAntigo.modelo !== modelo || dispAntigo.local !== local) {
           enfileirarAcao({
@@ -518,7 +506,6 @@
             dispositivo, modelo, local
           });
         }
-
         acoesDePortaParaEnviar.forEach(acao => enfileirarAcao(acao));
 
         dispAntigo.dispositivo = dispositivo;
@@ -543,27 +530,21 @@
     // --- VALIDAÇÃO BIDIRECIONAL ESTRITA (SÓ PERMITE SE ESTIVER LIVRE) ---
     function vincularDestinoBidirecional(nomeDestino, nomeOrigem) {
       const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestino);
-      
-      // Se o dispositivo digitado ainda não está cadastrado na base (botão amarelo), permite salvar normalmente
-      if (!dispDest) {
-        return { sucesso: true, acaoDestino: null };
-      }
+      if (!dispDest) return { sucesso: true, acaoDestino: null };
 
       const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDest.modelo.trim().toUpperCase());
-      if (!modDest || Number(modDest.qtd) === 0) {
-        return { sucesso: true, acaoDestino: null };
-      }
+      if (!modDest || Number(modDest.qtd) === 0) return { sucesso: true, acaoDestino: null };
 
       const qtdPortas = Number(modDest.qtd);
-      let indiceEscolhido = -1;
+      let labelPortaDest = '';
 
       if (qtdPortas === 1) {
-        indiceEscolhido = 0;
+        labelPortaDest = (modDest.descricoes[0] || 'Con 1').trim();
       } else {
         const resumoPortas = [];
         for (let i = 0; i < qtdPortas; i++) {
-          const nomePorta = modDest.descricoes[i] || `Con ${i + 1}`;
-          const ocupante = (dispDest.conexoes[i] || '').trim() || 'LIVRE';
+          const nomePorta = (modDest.descricoes[i] || `Con ${i + 1}`).trim();
+          const ocupante = (dispDest.conexoes && dispDest.conexoes[nomePorta.toUpperCase()]) || 'LIVRE';
           resumoPortas.push(`• ${nomePorta}: ${ocupante}`);
         }
 
@@ -571,29 +552,24 @@
           `Em qual porta LIVRE de "${nomeDestino}" deseja conectar "${nomeOrigem}"?\n\nPortas de ${nomeDestino}:\n${resumoPortas.join('\n')}\n\nDigite o nome da porta:`
         );
 
-        // Se clicou em Cancelar ou deixou vazio, aborta e reverte o campo
-        if (resposta === null || !resposta.trim()) {
-          return { sucesso: false };
-        }
+        if (resposta === null || !resposta.trim()) return { sucesso: false };
 
         const portaDigitada = resposta.trim().toUpperCase();
-        indiceEscolhido = modDest.descricoes.findIndex(desc => desc.trim().toUpperCase() === portaDigitada);
+        const portaEncontrada = modDest.descricoes.find(desc => desc.trim().toUpperCase() === portaDigitada);
 
-        if (indiceEscolhido === -1) {
+        if (!portaEncontrada) {
           alert(`A porta "${portaDigitada}" não existe no modelo ${dispDest.modelo}. A alteração foi cancelada.`);
           return { sucesso: false };
         }
+        labelPortaDest = portaEncontrada.trim();
       }
 
-      const labelPortaDest = modDest.descricoes[indiceEscolhido] || `Con ${indiceEscolhido + 1}`;
-      const valorAtualDest = (dispDest.conexoes[indiceEscolhido] || '').trim().toUpperCase();
+      const chavePortaDest = labelPortaDest.toUpperCase();
+      if (!dispDest.conexoes) dispDest.conexoes = {};
+      const valorAtualDest = (dispDest.conexoes[chavePortaDest] || '').trim().toUpperCase();
 
-      // Se já estiver vinculado ao próprio dispositivo de origem, está tudo certo
-      if (valorAtualDest === nomeOrigem) {
-        return { sucesso: true, acaoDestino: null };
-      }
+      if (valorAtualDest === nomeOrigem) return { sucesso: true, acaoDestino: null };
 
-      // BLOQUEIO: Se já houver outro dispositivo na porta de destino, impede e reverte
       if (valorAtualDest && valorAtualDest !== '') {
         alert(
           `🚫 VÍNCULO BLOQUEADO:\nA porta "${labelPortaDest}" de "${nomeDestino}" já está ocupada por "${valorAtualDest}".\n\nLibere a porta em "${nomeDestino}" primeiro. O campo foi revertido para o valor anterior.`
@@ -601,18 +577,13 @@
         return { sucesso: false };
       }
 
-      // Se chegou aqui, a porta de destino está LIVRE: atualiza o cache local do destino
-      while (dispDest.conexoes.length <= indiceEscolhido) {
-        dispDest.conexoes.push('');
-      }
-      dispDest.conexoes[indiceEscolhido] = nomeOrigem;
+      dispDest.conexoes[chavePortaDest] = nomeOrigem;
 
       return {
         sucesso: true,
         acaoDestino: {
           acao: 'editar_porta',
           dispositivo: dispDest.dispositivo,
-          indiceSlot: indiceEscolhido,
           labelSlot: labelPortaDest,
           novoValor: nomeOrigem
         }
@@ -622,21 +593,19 @@
     // --- FUNÇÃO BIDIRECIONAL: LIBERAR PORTA NO DESTINO AO DESCONECTAR ---
     function desvincularDestinoBidirecional(nomeDestinoAntigo, nomeOrigem) {
       const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestinoAntigo);
-      if (!dispDest) return;
+      if (!dispDest || !dispDest.conexoes) return;
 
-      const idxVinculo = dispDest.conexoes.findIndex(c => (c || '').trim().toUpperCase() === nomeOrigem);
-      if (idxVinculo === -1) return;
+      const chaveEncontrada = Object.keys(dispDest.conexoes).find(
+        chave => (dispDest.conexoes[chave] || '').trim().toUpperCase() === nomeOrigem
+      );
+      if (!chaveEncontrada) return;
 
-      const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDest.modelo.trim().toUpperCase());
-      const labelPorta = (modDest && modDest.descricoes[idxVinculo]) ? modDest.descricoes[idxVinculo] : `Con ${idxVinculo + 1}`;
-
-      if (confirm(`Deseja também liberar a porta "${labelPorta}" do dispositivo "${nomeDestinoAntigo}" que estava ligado aqui?`)) {
-        dispDest.conexoes[idxVinculo] = '';
+      if (confirm(`Deseja também liberar a porta "${chaveEncontrada}" do dispositivo "${nomeDestinoAntigo}" que estava ligado aqui?`)) {
+        delete dispDest.conexoes[chaveEncontrada];
         enfileirarAcao({
           acao: 'editar_porta',
           dispositivo: dispDest.dispositivo,
-          indiceSlot: idxVinculo,
-          labelSlot: labelPorta,
+          labelSlot: chaveEncontrada,
           novoValor: ''
         });
       }
