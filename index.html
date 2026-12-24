@@ -122,6 +122,7 @@
         </div>
         <p>MODELO: <span id="res-modelo"></span></p>
         <p>LOCAL: <span id="res-local"></span></p>
+        <div id="res-descricoes" style="margin-top:8px; font-size:13px; color:#333;"></div>
       </div>
 
       <div id="secao-superior" style="display:none;">
@@ -153,6 +154,13 @@
       <div class="row"><select id="novo-disp-modelo" onchange="renderizarCamposConexaoForm()"></select></div>
       <div class="row"><input type="text" id="novo-disp-local" placeholder="Local (ex: FEL2)" /></div>
       
+      <!-- 5 Campos de Descrição -->
+      <div class="row"><input type="text" id="novo-disp-desc1" placeholder="Descrição 1" /></div>
+      <div class="row"><input type="text" id="novo-disp-desc2" placeholder="Descrição 2" /></div>
+      <div class="row"><input type="text" id="novo-disp-desc3" placeholder="Descrição 3" /></div>
+      <div class="row"><input type="text" id="novo-disp-desc4" placeholder="Descrição 4" /></div>
+      <div class="row"><input type="text" id="novo-disp-desc5" placeholder="Descrição 5" /></div>
+      
       <div id="container-campos-conexoes" class="edit-slots-grid"></div>
 
       <div class="row" style="margin-bottom:0;">
@@ -177,13 +185,20 @@
       <label id="titulo-form-mod">Cadastrar Novo Modelo</label>
       <input type="hidden" id="edit-mod-original" />
       <div class="row">
-        <input type="text" id="novo-mod-nome" placeholder="Modelo (ex: F2-JBSC-8)" />
-        <input type="number" id="novo-mod-qtd" placeholder="Qtd (ex: 8)" style="max-width:100px;" />
+        <input type="text" id="novo-mod-nome" placeholder="Nome do Modelo (ex: F2-JBSC-8)" />
       </div>
+      
+      <label style="margin-top:8px;">⬆️ Conexões Superiores (Entradas / Trunk):</label>
       <div class="row">
-        <input type="text" id="novo-mod-desc" placeholder="Descrições separadas por vírgula (S1, S2, S3...)" />
+        <input type="text" id="novo-mod-sup" placeholder="Separadas por vírgula (ex: TIN) ou deixe vazio" />
       </div>
-      <div class="row" style="margin-bottom:0;">
+
+      <label style="margin-top:8px;">⬇️ Conexões Inferiores (Saídas / Campo):</label>
+      <div class="row">
+        <input type="text" id="novo-mod-inf" placeholder="Separadas por vírgula (ex: S1, S2, S3, S4)" />
+      </div>
+
+      <div class="row" style="margin-top:12px; margin-bottom:0;">
         <button class="btn" style="flex:2;" id="btn-salvar-mod" onclick="salvarModelo()">Salvar Modelo</button>
         <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-mod" onclick="cancelarEdicaoMod()">Cancelar</button>
       </div>
@@ -383,6 +398,10 @@
       document.getElementById('res-modelo').innerText = disp.modelo;
       document.getElementById('res-local').innerText = disp.local;
 
+      const divDesc = document.getElementById('res-descricoes');
+      const listaDescPreenchidas = (disp.descricoes || []).filter(d => d && d.trim() !== '');
+      divDesc.innerHTML = listaDescPreenchidas.map((txt, i) => `<div><strong>DESC ${i + 1}:</strong> ${txt}</div>`).join('');
+
       const gridSup = document.getElementById('grid-slots-sup');
       const gridInf = document.getElementById('grid-slots-inf');
       gridSup.innerHTML = '';
@@ -494,11 +513,16 @@
       const disp = db.dispositivos.find(d => d.dispositivo === nomeOriginal);
       if (!disp) return;
 
-      document.getElementById('titulo-form-disp').innerText = `Editando: ${disp.dispositivo}`;
+      document.getElementById('titulo-form-disp').innerText = `Editando TAG: ${disp.dispositivo}`;
       document.getElementById('edit-disp-original').value = disp.dispositivo;
       document.getElementById('novo-disp-nome').value = disp.dispositivo;
       document.getElementById('novo-disp-modelo').value = disp.modelo;
       document.getElementById('novo-disp-local').value = disp.local;
+
+      const d = disp.descricoes || ["", "", "", "", ""];
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`novo-disp-desc${i + 1}`).value = d[i] || '';
+      }
 
       renderizarCamposConexaoForm(disp.conexoes || {});
 
@@ -506,23 +530,29 @@
       document.getElementById('btn-cancelar-disp').style.display = 'block';
       document.getElementById('box-form-disp').scrollIntoView({ behavior: 'smooth' });
     }
-
+    
     function cancelarEdicaoDisp() {
       document.getElementById('titulo-form-disp').innerText = 'Cadastrar Nova TAG';
       document.getElementById('edit-disp-original').value = '';
       document.getElementById('novo-disp-nome').value = '';
       document.getElementById('novo-disp-modelo').value = '';
       document.getElementById('novo-disp-local').value = '';
+
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`novo-disp-desc${i}`).value = '';
+      }
+
       document.getElementById('container-campos-conexoes').innerHTML = '';
       document.getElementById('btn-salvar-disp').innerText = 'Salvar TAG';
       document.getElementById('btn-cancelar-disp').style.display = 'none';
     }
-
+    
     async function salvarDispositivo() {
       const nomeOriginal = document.getElementById('edit-disp-original').value;
       const dispositivo = document.getElementById('novo-disp-nome').value.trim().toUpperCase();
       const modelo = document.getElementById('novo-disp-modelo').value;
       const local = document.getElementById('novo-disp-local').value.trim().toUpperCase();
+      const descricoes = [1, 2, 3, 4, 5].map(i => document.getElementById(`novo-disp-desc${i}`).value.trim());
 
       if (!dispositivo || !modelo) return alert("Preencha a TAG e escolha o modelo.");
 
@@ -532,7 +562,6 @@
       const acoesDePortaParaEnviar = [];
       let houveCancelamentoOuBloqueio = false;
 
-      // Usa for...of para poder aguardar (await) o clique do usuário no modal de cada porta alterada
       for (const inp of inputsCon) {
         const labelPorta = inp.dataset.label.trim();
         const chavePorta = labelPorta.toUpperCase();
@@ -557,7 +586,6 @@
           continue;
         }
 
-        // Aguarda a seleção clicável no modal
         const resultadoVinculo = await vincularDestinoBidirecional(valorNovo, dispositivo, labelPorta);
 
         if (resultadoVinculo.sucesso) {
@@ -575,7 +603,6 @@
             acoesDePortaParaEnviar.push(resultadoVinculo.acaoDestino);
           }
         } else {
-          // Cancelado: volta o campo para o estado original da base
           inp.value = valorAntigo;
           houveCancelamentoOuBloqueio = true;
         }
@@ -584,11 +611,12 @@
       if (houveCancelamentoOuBloqueio) return;
 
       if (dispAntigo) {
-        if (dispAntigo.dispositivo !== dispositivo || dispAntigo.modelo !== modelo || dispAntigo.local !== local) {
+        const descMudou = JSON.stringify(dispAntigo.descricoes || []) !== JSON.stringify(descricoes);
+        if (dispAntigo.dispositivo !== dispositivo || dispAntigo.modelo !== modelo || dispAntigo.local !== local || descMudou) {
           enfileirarAcao({
             acao: 'editar_cabecalho_disp',
             dispositivoOriginal: nomeOriginal,
-            dispositivo, modelo, local
+            dispositivo, modelo, local, descricoes
           });
         }
         acoesDePortaParaEnviar.forEach(acao => enfileirarAcao(acao));
@@ -596,10 +624,11 @@
         dispAntigo.dispositivo = dispositivo;
         dispAntigo.modelo = modelo;
         dispAntigo.local = local;
+        dispAntigo.descricoes = descricoes;
         dispAntigo.conexoes = conexoesFinais;
       } else {
-        db.dispositivos.push({ dispositivo, modelo, local, conexoes: conexoesFinais });
-        enfileirarAcao({ acao: 'novo_dispositivo', dispositivo, modelo, local, conexoes: conexoesFinais });
+        db.dispositivos.push({ dispositivo, modelo, local, descricoes, conexoes: conexoesFinais });
+        enfileirarAcao({ acao: 'novo_dispositivo', dispositivo, modelo, local, descricoes, conexoes: conexoesFinais });
         acoesDePortaParaEnviar.forEach(acao => enfileirarAcao(acao));
       }
 
@@ -733,8 +762,22 @@
       document.getElementById('titulo-form-mod').innerText = `Editando Modelo: ${mod.modelo}`;
       document.getElementById('edit-mod-original').value = mod.modelo;
       document.getElementById('novo-mod-nome').value = mod.modelo;
-      document.getElementById('novo-mod-qtd').value = mod.qtd;
-      document.getElementById('novo-mod-desc').value = mod.descricoes.join(', ');
+
+      const listaSup = [];
+      const listaInf = [];
+
+      // Separa automaticamente as portas existentes entre Superiores e Inferiores
+      (mod.descricoes || []).forEach(desc => {
+        const info = parsePortaModelo(desc);
+        if (info.isSuperior) {
+          listaSup.push(info.nome);
+        } else {
+          listaInf.push(info.nome);
+        }
+      });
+
+      document.getElementById('novo-mod-sup').value = listaSup.join(', ');
+      document.getElementById('novo-mod-inf').value = listaInf.join(', ');
 
       document.getElementById('btn-salvar-mod').innerText = 'Salvar Alterações';
       document.getElementById('btn-cancelar-mod').style.display = 'block';
@@ -745,8 +788,8 @@
       document.getElementById('titulo-form-mod').innerText = 'Cadastrar Novo Modelo';
       document.getElementById('edit-mod-original').value = '';
       document.getElementById('novo-mod-nome').value = '';
-      document.getElementById('novo-mod-qtd').value = '';
-      document.getElementById('novo-mod-desc').value = '';
+      document.getElementById('novo-mod-sup').value = '';
+      document.getElementById('novo-mod-inf').value = '';
       document.getElementById('btn-salvar-mod').innerText = 'Salvar Modelo';
       document.getElementById('btn-cancelar-mod').style.display = 'none';
     }
@@ -754,10 +797,29 @@
     function salvarModelo() {
       const modeloOriginal = document.getElementById('edit-mod-original').value;
       const modelo = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
-      const qtd = Number(document.getElementById('novo-mod-qtd').value);
-      const descricoes = document.getElementById('novo-mod-desc').value.split(',').map(s => s.trim());
+      
+      const textoSup = document.getElementById('novo-mod-sup').value.trim();
+      const textoInf = document.getElementById('novo-mod-inf').value.trim();
 
-      if (!modelo || !qtd) return alert("Preencha o nome do modelo e a quantidade.");
+      if (!modelo) return alert("Preencha o nome do modelo.");
+      if (!textoSup && !textoInf) return alert("Informe pelo menos uma conexão superior ou inferior.");
+
+      // Monta a lista formatada com :IN e :OUT e calcula a quantidade total automaticamente
+      const descricoes = [];
+      if (textoSup) {
+        textoSup.split(',').forEach(s => {
+          const nomeLimpo = s.trim().toUpperCase();
+          if (nomeLimpo) descricoes.push(`${nomeLimpo}:IN`);
+        });
+      }
+      if (textoInf) {
+        textoInf.split(',').forEach(s => {
+          const nomeLimpo = s.trim().toUpperCase();
+          if (nomeLimpo) descricoes.push(`${nomeLimpo}:OUT`);
+        });
+      }
+
+      const qtd = descricoes.length;
 
       if (modeloOriginal) {
         const modAntigo = db.modelos.find(m => m.modelo === modeloOriginal);
@@ -807,10 +869,10 @@
     
     // --- ATUALIZAÇÃO DAS LISTAS ---
     function atualizarListas() {
-      // Ordena dispositivos e modelos em ordem alfabética natural (ex: CJF2 antes de CJF10)
+      // Ordena modelos e TAGs em ordem alfabética natural (ex: CJF2 antes de CJF10)
       db.modelos.sort((a, b) => a.modelo.localeCompare(b.modelo, 'pt-BR', { numeric: true }));
       db.dispositivos.sort((a, b) => a.dispositivo.localeCompare(b.dispositivo, 'pt-BR', { numeric: true }));
-      
+
       const selectMod = document.getElementById('novo-disp-modelo');
       const valorAtualSelect = selectMod.value;
       selectMod.innerHTML = '<option value="">Selecione o Modelo...</option>';
@@ -828,7 +890,13 @@
       datalistDisp.innerHTML = '';
 
       db.dispositivos.forEach(d => {
-        datalistDisp.innerHTML += `<option value="${d.dispositivo}">${d.modelo} - ${d.local}</option>`;
+        // Junta o modelo, o local e todas as descrições preenchidas para permitir busca por texto
+        const textosDesc = (d.descricoes || []).filter(txt => txt && txt.trim() !== '').join(' | ');
+        const resumoBusca = textosDesc
+          ? `${d.modelo} - ${d.local} (${textosDesc})`
+          : `${d.modelo} - ${d.local}`;
+
+        datalistDisp.innerHTML += `<option value="${d.dispositivo}">${resumoBusca}</option>`;
       });
     }
 
