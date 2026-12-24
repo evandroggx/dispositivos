@@ -732,9 +732,10 @@
         const qtdPortas = Number(modDest.qtd);
         if (!dispDest.conexoes) dispDest.conexoes = {};
 
-        // Se o destino tem apenas 1 porta, valida direto sem precisar abrir o modal
+        // 1. Se o destino tem apenas 1 porta (ex: transmissor)
         if (qtdPortas === 1) {
-          const labelPortaDest = (modDest.descricoes[0] || 'Con 1').trim();
+          const infoPorta = parsePortaModelo(modDest.descricoes[0] || 'Con 1');
+          const labelPortaDest = infoPorta.nome;
           const chavePortaDest = labelPortaDest.toUpperCase();
           const valorAtualDest = (dispDest.conexoes[chavePortaDest] || '').trim().toUpperCase();
 
@@ -757,17 +758,19 @@
           });
         }
 
-        // Se o destino tem múltiplas portas, abre o Modal com botões selecionáveis
+        // 2. Se o destino tem múltiplas portas, abre o Modal com botões selecionáveis
         const modal = document.getElementById('modal-porta');
         const lista = document.getElementById('modal-porta-lista');
         const origemFormatada = portaOrigem ? `${nomeOrigem} (${portaOrigem})` : nomeOrigem;
-        
+
         document.getElementById('modal-porta-titulo').innerText = `Conectar em ${nomeDestino}`;
         document.getElementById('modal-porta-subtitulo').innerText = `Toque na porta livre onde deseja ligar ${origemFormatada}:`;
         lista.innerHTML = '';
 
         for (let i = 0; i < qtdPortas; i++) {
-          const nomePorta = (modDest.descricoes[i] || `Con ${i + 1}`).trim();
+          const infoPorta = parsePortaModelo(modDest.descricoes[i] || `Con ${i + 1}`);
+          const nomePorta = infoPorta.nome; // Nome limpo sem :IN ou :OUT
+          const iconeDir = infoPorta.isSuperior ? '⬆️' : '⬇️';
           const chavePorta = nomePorta.toUpperCase();
           const ocupante = (dispDest.conexoes[chavePorta] || '').trim().toUpperCase();
 
@@ -776,7 +779,7 @@
 
           if (!ocupante || ocupante === nomeOrigem) {
             btn.className = 'btn-porta-livre';
-            btn.innerText = nomePorta;
+            btn.innerText = `${iconeDir} ${nomePorta}`;
             btn.onclick = () => {
               modal.style.display = 'none';
               if (ocupante === nomeOrigem) {
@@ -797,7 +800,7 @@
           } else {
             btn.className = 'btn-porta-ocupada';
             btn.disabled = true;
-            btn.innerHTML = `<strong>${nomePorta}</strong><br><small>Ocupada: ${ocupante}</small>`;
+            btn.innerHTML = `<strong>${iconeDir} ${nomePorta}</strong><br><small>Ocupada: ${ocupante}</small>`;
           }
 
           lista.appendChild(btn);
