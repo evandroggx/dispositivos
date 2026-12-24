@@ -157,6 +157,7 @@
       <label>Buscar TAG para Editar:</label>
       <div class="row" style="margin-bottom:0;">
         <input type="text" id="busca-edit-disp" list="sugestoes-dispositivos" placeholder="Selecione ou digite a TAG (ex: CJF100)" oninput="buscarParaEditarDisp()" />
+        <datalist id="sugestoes-dispositivos"></datalist>
         <button class="btn btn-sec" onclick="limparBuscaEditDisp()">Limpar</button>
       </div>
     </div>
@@ -947,35 +948,34 @@
     
     // --- ATUALIZAÇÃO DAS LISTAS ---
     function atualizarListas() {
-      // Ordena modelos e TAGs em ordem alfabética natural (ex: CJF2 antes de CJF10)
       db.modelos.sort((a, b) => a.modelo.localeCompare(b.modelo, 'pt-BR', { numeric: true }));
       db.dispositivos.sort((a, b) => a.dispositivo.localeCompare(b.dispositivo, 'pt-BR', { numeric: true }));
 
       const selectMod = document.getElementById('novo-disp-modelo');
-      const valorAtualSelect = selectMod.value;
-      selectMod.innerHTML = '<option value="">Selecione o Modelo...</option>';
+      const valorAtualSelect = selectMod ? selectMod.value : '';
+      if (selectMod) selectMod.innerHTML = '<option value="">Selecione o Modelo...</option>';
 
       const datalistMod = document.getElementById('sugestoes-modelos');
-      datalistMod.innerHTML = '';
+      if (datalistMod) datalistMod.innerHTML = '';
 
       db.modelos.forEach(m => {
-        selectMod.innerHTML += `<option value="${m.modelo}">${m.modelo} (${m.qtd} con.)</option>`;
-        datalistMod.innerHTML += `<option value="${m.modelo}">${m.qtd} conexões (${m.descricoes.join(', ')})</option>`;
+        if (selectMod) selectMod.innerHTML += `<option value="${m.modelo}">${m.modelo} (${m.qtd} con.)</option>`;
+        if (datalistMod) datalistMod.innerHTML += `<option value="${m.modelo}">${m.qtd} conexões (${m.descricoes.join(', ')})</option>`;
       });
-      selectMod.value = valorAtualSelect;
+      if (selectMod) selectMod.value = valorAtualSelect;
 
       const datalistDisp = document.getElementById('sugestoes-dispositivos');
-      datalistDisp.innerHTML = '';
+      if (datalistDisp) {
+        datalistDisp.innerHTML = '';
+        db.dispositivos.forEach(d => {
+          const textosDesc = (d.descricoes || []).filter(txt => txt && txt.trim() !== '').join(' | ');
+          const resumoBusca = textosDesc
+            ? `${d.modelo} - ${d.local} (${textosDesc})`
+            : `${d.modelo} - ${d.local}`;
 
-      db.dispositivos.forEach(d => {
-        // Junta o modelo, o local e todas as descrições preenchidas para permitir busca por texto
-        const textosDesc = (d.descricoes || []).filter(txt => txt && txt.trim() !== '').join(' | ');
-        const resumoBusca = textosDesc
-          ? `${d.modelo} - ${d.local} (${textosDesc})`
-          : `${d.modelo} - ${d.local}`;
-
-        datalistDisp.innerHTML += `<option value="${d.dispositivo}">${resumoBusca}</option>`;
-      });
+          datalistDisp.innerHTML += `<option value="${d.dispositivo}">${resumoBusca}</option>`;
+        });
+      }
     }
 
     function abrirDoHistorico(nome) {
