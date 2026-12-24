@@ -154,7 +154,7 @@
 
         nodesMap.set(id, {
           id: id,
-          label: `${disp.dispositivo}\n(${disp.modelo})`,
+          label: `${disp.dispositivo}`, // Exibe apenas o nome da TAG, sem o modelo
           shape: isMulti ? 'box' : 'ellipse',
           color: {
             background: isMulti ? '#0066cc' : '#198754',
