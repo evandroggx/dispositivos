@@ -58,6 +58,21 @@
       padding: 12px 8px; background: #e9ecef; color: #777; border: 1px solid #ccc; border-radius: 6px;
       font-size: 12px; cursor: not-allowed; text-align: center;
     }
+    .hierarquia-titulo {
+      font-size: 13px;
+      font-weight: bold;
+      color: #444;
+      text-transform: uppercase;
+      margin: 16px 0 8px 0;
+      padding-bottom: 4px;
+      border-bottom: 2px solid #ddd;
+    }
+    .grid-superior {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
   </style>
 </head>
 <body>
@@ -109,8 +124,15 @@
         <p>LOCAL: <span id="res-local"></span></p>
       </div>
 
-      <h3>Conexões (<span id="res-titulo-con"></span>)</h3>
-      <div class="grid-conexoes" id="grid-slots"></div>
+      <div id="secao-superior" style="display:none;">
+        <div class="hierarquia-titulo">⬆️ Conexão Superior (Entrada / Trunk)</div>
+        <div class="grid-superior" id="grid-slots-sup"></div>
+      </div>
+
+      <div id="secao-inferior" style="display:none;">
+        <div class="hierarquia-titulo">⬇️ Conexões Inferiores (Saídas / Campo)</div>
+        <div class="grid-conexoes" id="grid-slots-inf"></div>
+      </div>
     </div>
   </div>
 
@@ -337,6 +359,14 @@
     }
 
     // --- TELA CONSULTAR ---
+    // Helper que separa o nome limpo da porta e a direção (IN = Superior, OUT = Inferior)
+    function parsePortaModelo(textoBruto) {
+      const partes = String(textoBruto || '').split(':');
+      const nome = partes[0].trim();
+      const dir = (partes[1] || 'OUT').trim().toUpperCase();
+      return { nome, isSuperior: (dir === 'IN' || dir === 'SUP' || dir === 'UP') };
+    }
+
     function buscarDispositivo() {
       const termo = document.getElementById('busca').value.trim().toUpperCase();
       const disp = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === termo);
@@ -352,15 +382,20 @@
       document.getElementById('res-nome').innerText = disp.dispositivo;
       document.getElementById('res-modelo').innerText = disp.modelo;
       document.getElementById('res-local').innerText = disp.local;
-      document.getElementById('res-titulo-con').innerText = disp.dispositivo;
 
-      const grid = document.getElementById('grid-slots');
-      grid.innerHTML = '';
+      const gridSup = document.getElementById('grid-slots-sup');
+      const gridInf = document.getElementById('grid-slots-inf');
+      gridSup.innerHTML = '';
+      gridInf.innerHTML = '';
+
+      let temSup = false;
+      let temInf = false;
 
       for (let i = 0; i < qtdSlots; i++) {
-        const labelSlot = descricoes[i] || `Con ${i + 1}`;
-        const chavePorta = labelSlot.trim().toUpperCase();
-        // Busca exatamente pelo NOME da porta (ex: TIN ou S1), independente da ordem
+        const infoPorta = parsePortaModelo(descricoes[i] || `Con ${i + 1}`);
+        const labelSlot = infoPorta.nome;
+        const chavePorta = labelSlot.toUpperCase();
+        
         const valorAtual = (disp.conexoes && disp.conexoes[chavePorta]) ? disp.conexoes[chavePorta].trim() : '';
         const textoBotao = valorAtual ? valorAtual : 'LIVRE';
 
@@ -379,12 +414,23 @@
           ? `onclick="abrirDispositivoVinculado('${valorAtual}')"`
           : 'disabled style="cursor:default; opacity:0.7;"';
 
-        grid.innerHTML += `
+        const cardHTML = `
           <div class="slot-card">
             <span>${labelSlot}</span>
             <button class="btn-tag ${classeExtra}" ${acaoClique}>${textoBotao}</button>
           </div>`;
+
+        if (infoPorta.isSuperior) {
+          gridSup.innerHTML += cardHTML;
+          temSup = true;
+        } else {
+          gridInf.innerHTML += cardHTML;
+          temInf = true;
+        }
       }
+
+      document.getElementById('secao-superior').style.display = temSup ? 'block' : 'none';
+      document.getElementById('secao-inferior').style.display = temInf ? 'block' : 'none';
     }
 
     function abrirDispositivoVinculado(nomeDispositivo) {
@@ -430,12 +476,15 @@
 
       const qtd = Number(mod.qtd) || 0;
       for (let i = 0; i < qtd; i++) {
-        const label = mod.descricoes[i] || `Con ${i + 1}`;
-        const chavePorta = label.trim().toUpperCase();
+        const infoPorta = parsePortaModelo(mod.descricoes[i] || `Con ${i + 1}`);
+        const label = infoPorta.nome;
+        const badgeDir = infoPorta.isSuperior ? '⬆️' : '⬇️';
+        const chavePorta = label.toUpperCase();
         const val = (conexoesObj && conexoesObj[chavePorta]) ? conexoesObj[chavePorta] : '';
+        
         container.innerHTML += `
           <div class="edit-slot-item">
-            <label>${label}</label>
+            <label>${badgeDir} ${label}</label>
             <input type="text" class="input-conexao-form" data-label="${label}" list="sugestoes-dispositivos" value="${val}" placeholder="Livre" />
           </div>`;
       }
