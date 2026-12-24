@@ -73,6 +73,18 @@
       gap: 10px;
       margin-bottom: 12px;
     }
+    /* Lista de Sugestões Customizada (Compatível com iPhone/Safari) */
+    .autocomplete-wrapper { position: relative; flex: 1; }
+    .lista-sugestoes-custom {
+      position: absolute; top: 100%; left: 0; right: 0;
+      background: #fff; border: 1px solid #ccc; border-top: none;
+      border-radius: 0 0 8px 8px; max-height: 240px; overflow-y: auto;
+      z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .sugestao-item { padding: 10px 12px; border-bottom: 1px solid #eee; cursor: pointer; }
+    .sugestao-item:active, .sugestao-item:hover { background: #e9ecef; }
+    .sugestao-item strong { color: #0066cc; font-size: 15px; display: block; }
+    .sugestao-item small { color: #555; font-size: 12px; display: block; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -106,10 +118,12 @@
   <!-- TELA 1: CONSULTAR -->
   <div id="tela-consultar" style="display:none;">
     <div class="box">
-      <label>TAG:</label>
-      <div class="row">
-        <input type="text" id="busca" list="sugestoes-dispositivos" placeholder="Selecione ou digite a TAG (ex: CJF100)" oninput="buscarDispositivo()" />
-        <datalist id="sugestoes-dispositivos"></datalist>
+      <label>TAG ou Descrição:</label>
+      <div class="row" style="margin-bottom:0;">
+        <div class="autocomplete-wrapper">
+          <input type="text" id="busca" placeholder="Digite TAG, local ou descrição..." oninput="aoDigitarBusca()" onfocus="aoDigitarBusca()" autocomplete="off" />
+          <div id="dropdown-sugestoes" class="lista-sugestoes-custom" style="display:none;"></div>
+        </div>
         <button class="btn btn-sec" onclick="limparBusca()">Limpar</button>
       </div>
     </div>
@@ -470,11 +484,75 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function aoDigitarBusca() {
+      const input = document.getElementById('busca');
+      const termo = input.value.trim().toUpperCase();
+      const dropdown = document.getElementById('dropdown-sugestoes');
+
+      // Tenta abrir o cartão se o texto digitado já for o nome exato de uma TAG
+      buscarDispositivo();
+
+      if (!termo) {
+        dropdown.style.display = 'none';
+        return;
+      }
+
+      // Filtra por TAG, Local, Modelo ou qualquer uma das 5 Descrições
+      const filtrados = db.dispositivos.filter(d => {
+        const matchTag = d.dispositivo.toUpperCase().includes(termo);
+        const matchLocal = (d.local || '').toUpperCase().includes(termo);
+        const matchModelo = (d.modelo || '').toUpperCase().includes(termo);
+        const matchDesc = (d.descricoes || []).some(desc => (desc || '').toUpperCase().includes(termo));
+        return matchTag || matchLocal || matchModelo || matchDesc;
+      });
+
+      // Se encontrou apenas 1 resultado e já é exatamente o que está digitado, esconde o menu
+      if (filtrados.length === 1 && filtrados[0].dispositivo.toUpperCase() === termo) {
+        dropdown.style.display = 'none';
+        return;
+      }
+
+      if (filtrados.length === 0) {
+        dropdown.innerHTML = '<div class="sugestao-item"><small>Nenhuma TAG encontrada.</small></div>';
+        dropdown.style.display = 'block';
+        return;
+      }
+
+      dropdown.innerHTML = '';
+      filtrados.slice(0, 30).forEach(d => {
+        const textosDesc = (d.descricoes || []).filter(txt => txt && txt.trim() !== '').join(' | ');
+        const subtitulo = textosDesc ? `${d.modelo} • ${d.local} • ${textosDesc}` : `${d.modelo} • ${d.local}`;
+
+        const div = document.createElement('div');
+        div.className = 'sugestao-item';
+        div.innerHTML = `<strong>${d.dispositivo}</strong><small>${subtitulo}</small>`;
+        div.onclick = () => selecionarSugestao(d.dispositivo);
+        dropdown.appendChild(div);
+      });
+
+      dropdown.style.display = 'block';
+    }
+
+    function selecionarSugestao(nomeTag) {
+      document.getElementById('busca').value = nomeTag;
+      document.getElementById('dropdown-sugestoes').style.display = 'none';
+      buscarDispositivo();
+    }
+    
     function limparBusca() {
       document.getElementById('busca').value = '';
+      document.getElementById('dropdown-sugestoes').style.display = 'none';
       document.getElementById('resultado').style.display = 'none';
     }
 
+    // Fecha a lista suspensa se tocar fora da caixa de busca
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.autocomplete-wrapper')) {
+        const drop = document.getElementById('dropdown-sugestoes');
+        if (drop) drop.style.display = 'none';
+      }
+    });
+    
     function atalhoEditarDispositivoAtual() {
       const nomeAtual = document.getElementById('res-nome').innerText.trim();
       if (!nomeAtual) return;
