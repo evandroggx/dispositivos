@@ -49,6 +49,11 @@
   </div>
 
   <div class="toolbar">
+    <select id="modo-layout" onchange="desenharTopologia()" style="max-width: 160px; font-weight: bold;">
+      <option value="UD">Árvore (Vertical)</option>
+      <option value="LR">Horizontal (Esq → Dir)</option>
+      <option value="TEIA">Teia (Livre)</option>
+    </select>
     <select id="filtro-local" onchange="desenharTopologia()">
       <option value="">Todos os Locais</option>
     </select>
@@ -118,9 +123,23 @@
       desenharTopologia();
     }
 
+    // Helper que lê o nome da porta e identifica se é Superior (IN) ou Inferior (OUT)
+    function parsePortaModelo(textoBruto) {
+      const partes = String(textoBruto || '').split(':');
+      const nome = partes[0].trim();
+      const dir = (partes[1] || 'OUT').trim().toUpperCase();
+      return { nome, isSuperior: (dir === 'IN' || dir === 'SUP' || dir === 'UP') };
+    }
+
     function desenharTopologia() {
       const localFiltro = document.getElementById('filtro-local').value.trim().toUpperCase();
       const tagFoco = document.getElementById('filtro-tag').value.trim().toUpperCase();
+      const modoLayout = document.getElementById('modo-layout').value;
+
+      // Define o símbolo da conexão conforme o modo de exibição
+      let simboloSeta = '↓';
+      if (modoLayout === 'LR') simboloSeta = '→';
+      if (modoLayout === 'TEIA') simboloSeta = '↔';
 
       const nodesMap = new Map();
       const edges = [];
@@ -129,7 +148,6 @@
       // Filtra dispositivos baseados na escolha do usuário
       let listaBase = db.dispositivos;
       if (tagFoco) {
-        // Mostra a TAG escolhida e todos os vizinhos ligados a ela
         const principal = db.dispositivos.find(d => d.dispositivo.toUpperCase() === tagFoco);
         if (principal) {
           const vizinhos = new Set([principal.dispositivo.toUpperCase()]);
@@ -145,7 +163,7 @@
         listaBase = db.dispositivos.filter(d => (d.local || '').toUpperCase() === localFiltro);
       }
 
-      // Cria os nós (caixas)
+      // 1. Cria os nós (caixas) exibindo apenas o nome da TAG
       listaBase.forEach(disp => {
         const id = disp.dispositivo.toUpperCase();
         const mod = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
@@ -154,7 +172,7 @@
 
         nodesMap.set(id, {
           id: id,
-          label: `${disp.dispositivo}`, // Exibe apenas o nome da TAG, sem o modelo
+          label: `${disp.dispositivo}`,
           shape: isMulti ? 'box' : 'ellipse',
           color: {
             background: isMulti ? '#0066cc' : '#198754',
@@ -165,25 +183,32 @@
         });
       });
 
-      // Cria as linhas (conexões) e nós amarelos (se houver TAG não cadastrada)
+      // 2. Cria as linhas respeitando a hierarquia (Superior -> Inferior)
       listaBase.forEach(disp => {
         const origem = disp.dispositivo.toUpperCase();
+        const modOrigem = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
+        const descOrigem = modOrigem ? modOrigem.descricoes : [];
         const conexoes = disp.conexoes || {};
 
         Object.keys(conexoes).forEach(portaOrigem => {
           const destino = (conexoes[portaOrigem] || '').trim().toUpperCase();
           if (!destino) return;
 
-          // Se o destino ainda não está no mapa, verifica se existe na base ou se é não-cadastrado
+          // Verifica se esta porta de origem é Superior (:IN) ou Inferior (:OUT)
+          const itemDesc = descOrigem.find(d => parsePortaModelo(d).nome.toUpperCase() === portaOrigem);
+          const isPortaSuperior = itemDesc ? parsePortaModelo(itemDesc).isSuperior : false;
+
+          // Cria nó secundário se o destino não estava no filtro atual
           if (!nodesMap.has(destino)) {
             const dispDest = db.dispositivos.find(d => d.dispositivo.toUpperCase() === destino);
             if (dispDest) {
               nodesMap.set(destino, {
                 id: destino,
-                label: `${dispDest.dispositivo}\n(${dispDest.local})`,
+                label: `${dispDest.dispositivo}`,
                 shape: 'box',
                 color: { background: '#6c757d', border: '#495057' },
-                font: { color: '#ffffff', size: 12 }
+                font: { color: '#ffffff', size: 13, bold: true },
+                margin: 10
               });
             } else {
               nodesMap.set(destino, {
@@ -191,16 +216,13 @@
                 label: `${destino}\n(Não cadastrado)`,
                 shape: 'box',
                 color: { background: '#ffc107', border: '#d39e00' },
-                font: { color: '#000000', size: 12 }
+                font: { color: '#000000', size: 12, bold: true },
+                margin: 8
               });
             }
           }
 
-          // Evita desenhar duas linhas duplicadas entre o mesmo par de dispositivos
-          const chavePar = [origem, destino].sort().join('--') + '--' + portaOrigem;
-          const chaveParInversa = [origem, destino].sort().join('--');
-
-          // Descobre qual é a porta no lado do destino (se houver vínculo bidirecional)
+          // Descobre a porta correspondente no destino (se houver vínculo bidirecional)
           const dispDestObj = db.dispositivos.find(d => d.dispositivo.toUpperCase() === destino);
           let portaDestino = '';
           if (dispDestObj && dispDestObj.conexoes) {
@@ -209,20 +231,27 @@
             ) || '';
           }
 
-          const idUnicoLinha = portaDestino
-            ? `${[origem, destino].sort().join('__')}__${[portaOrigem, portaDestino].sort().join('_')}`
-            : `${origem}__${destino}__${portaOrigem}`;
+          // Define quem fica em cima/esquerda (noPai) e quem fica embaixo/direita (noFilho)
+          const noPai = isPortaSuperior ? destino : origem;
+          const noFilho = isPortaSuperior ? origem : destino;
+          const portaPai = isPortaSuperior ? portaDestino : portaOrigem;
+          const portaFilho = isPortaSuperior ? portaOrigem : portaDestino;
+
+          const idUnicoLinha = `${noPai}__${noFilho}__${portaPai}_${portaFilho}`;
 
           if (!paresConectados.has(idUnicoLinha)) {
             paresConectados.add(idUnicoLinha);
-            const textoLinha = portaDestino ? `${portaOrigem} ↔ ${portaDestino}` : portaOrigem;
+            const textoLinha = (portaPai && portaFilho)
+              ? `${portaPai} ${simboloSeta} ${portaFilho}`
+              : (portaPai || portaFilho);
 
             edges.push({
-              from: origem,
-              to: destino,
+              from: noPai,
+              to: noFilho,
               label: textoLinha,
-              font: { align: 'top', size: 11, color: '#333', background: '#ffffff' },
-              color: { color: '#666666' },
+              arrows: { to: { enabled: modoLayout !== 'TEIA', scaleFactor: 0.7 } },
+              font: { align: 'horizontal', size: 11, color: '#333', background: '#ffffff' },
+              color: { color: '#555555' },
               width: 2
             });
           }
@@ -235,17 +264,32 @@
         edges: new vis.DataSet(edges)
       };
 
-      const options = {
-        physics: {
-          enabled: true,
-          barnesHut: { gravitationalConstant: -3000, springLength: 140, springConstant: 0.04 }
-        },
+      let options = {
         interaction: { hover: true, navigationButtons: true }
       };
 
+      if (modoLayout === 'TEIA') {
+        options.layout = { hierarchical: { enabled: false } };
+        options.physics = {
+          enabled: true,
+          barnesHut: { gravitationalConstant: -3000, springLength: 140, springConstant: 0.04 }
+        };
+      } else {
+        options.layout = {
+          hierarchical: {
+            enabled: true,
+            direction: modoLayout, // 'UD' (Cima->Baixo) ou 'LR' (Esquerda->Direita)
+            sortMethod: 'directed',
+            levelSeparation: modoLayout === 'LR' ? 180 : 130,
+            nodeSpacing: 140,
+            treeSpacing: 170
+          }
+        };
+        options.physics = { enabled: false };
+      }
+
       network = new vis.Network(container, data, options);
 
-      // Ao dar dois cliques em uma caixinha, foca a topologia nela
       network.on("doubleClick", function (params) {
         if (params.nodes.length > 0) {
           document.getElementById('filtro-tag').value = params.nodes[0];
@@ -253,7 +297,6 @@
         }
       });
     }
-
     iniciar();
   </script>
 </body>
