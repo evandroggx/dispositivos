@@ -66,12 +66,6 @@
     <div id="rede-container"></div>
   </div>
 
-  <div class="legenda">
-    <div><span class="dot" style="background:#0066cc;"></span>Múltiplas Portas (Caixa/Switch)</div>
-    <div><span class="dot" style="background:#198754;"></span>Porta Única (Instrumento)</div>
-    <div><span class="dot" style="background:#ffc107;"></span>TAG Não Cadastrada</div>
-  </div>
-
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxoGFV97MvaGKqTsjbORCDs2ImJ07Qa7pmMOwRUdNYFTqPhDgsCFI0SpXDlUPyPsOg0JQ/exec";
 
@@ -130,7 +124,14 @@
       const dir = (partes[1] || 'OUT').trim().toUpperCase();
       return { nome, isSuperior: (dir === 'IN' || dir === 'SUP' || dir === 'UP') };
     }
-
+    
+    function obterCoresModelo(mod) {
+      const partes = (mod && mod.cor ? mod.cor : '#0066cc,1').split(',');
+      const bg = partes[0].trim() || '#0066cc';
+      const font = (partes[1] || '1').trim() === '0' ? '#000000' : '#ffffff';
+      return { bg, font };
+    }
+    
     function desenharTopologia() {
       const localFiltro = document.getElementById('filtro-local').value.trim().toUpperCase();
       const tagFoco = document.getElementById('filtro-tag').value.trim().toUpperCase();
@@ -163,22 +164,21 @@
         listaBase = db.dispositivos.filter(d => (d.local || '').toUpperCase() === localFiltro);
       }
 
-      // 1. Cria os nós (caixas) exibindo apenas o nome da TAG
+      // 1. Cria os nós (todos como caixa, aplicando a cor e fonte definidas no Modelo)
       listaBase.forEach(disp => {
         const id = disp.dispositivo.toUpperCase();
         const mod = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
-        const qtd = mod ? Number(mod.qtd) : 0;
-        const isMulti = qtd > 1;
+        const cores = obterCoresModelo(mod);
 
         nodesMap.set(id, {
           id: id,
           label: `${disp.dispositivo}`,
-          shape: isMulti ? 'box' : 'ellipse',
+          shape: 'box',
           color: {
-            background: isMulti ? '#0066cc' : '#198754',
-            border: isMulti ? '#004080' : '#0f5132'
+            background: cores.bg,
+            border: '#333333'
           },
-          font: { color: '#ffffff', size: 14, face: 'Arial', bold: true },
+          font: { color: cores.font, size: 14, face: 'Arial', bold: true },
           margin: 10
         });
       });
@@ -198,16 +198,18 @@
           const itemDesc = descOrigem.find(d => parsePortaModelo(d).nome.toUpperCase() === portaOrigem);
           const isPortaSuperior = itemDesc ? parsePortaModelo(itemDesc).isSuperior : false;
 
-          // Cria nó secundário se o destino não estava no filtro atual
+          // Cria nó secundário se o destino não estava no filtro atual (mantendo a cor do modelo dele)
           if (!nodesMap.has(destino)) {
             const dispDest = db.dispositivos.find(d => d.dispositivo.toUpperCase() === destino);
             if (dispDest) {
+              const modDest = db.modelos.find(m => m.modelo.toUpperCase() === dispDest.modelo.toUpperCase());
+              const coresDest = obterCoresModelo(modDest);
               nodesMap.set(destino, {
                 id: destino,
                 label: `${dispDest.dispositivo}`,
                 shape: 'box',
-                color: { background: '#6c757d', border: '#495057' },
-                font: { color: '#ffffff', size: 13, bold: true },
+                color: { background: coresDest.bg, border: '#333333' },
+                font: { color: coresDest.font, size: 13, face: 'Arial', bold: true },
                 margin: 10
               });
             } else {
@@ -216,7 +218,7 @@
                 label: `${destino}\n(Não cadastrado)`,
                 shape: 'box',
                 color: { background: '#ffc107', border: '#d39e00' },
-                font: { color: '#000000', size: 12, bold: true },
+                font: { color: '#000000', size: 12, face: 'Arial', bold: true },
                 margin: 8
               });
             }
