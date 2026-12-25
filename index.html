@@ -665,6 +665,12 @@
       document.getElementById('busca-edit-disp').value = nomeAtual;
       prepararEdicaoDisp(nomeAtual);
     }
+
+    function atalhoVerNaTopologia() {
+      const nomeAtual = document.getElementById('res-nome').innerText.trim();
+      if (!nomeAtual) return;
+      window.location.href = `topologia.html?tag=${encodeURIComponent(nomeAtual)}`;
+    }
     
     // --- TELA DISPOSITIVOS (SINCRONIZAÇÃO PORTA A PORTA) ---
     function renderizarCamposConexaoForm(conexoesObj = {}) {
