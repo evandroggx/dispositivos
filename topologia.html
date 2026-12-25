@@ -122,7 +122,18 @@
       const partes = String(textoBruto || '').split(':');
       const nome = partes[0].trim();
       const dir = (partes[1] || 'OUT').trim().toUpperCase();
-      return { nome, isSuperior: (dir === 'IN' || dir === 'SUP' || dir === 'UP') };
+      const tipoCabo = (partes[2] || '').trim();
+      return {
+        nome,
+        isSuperior: (dir === 'IN' || dir === 'SUP' || dir === 'UP'),
+        tipoCabo
+      };
+    }
+
+    function obterCorCabo(idCabo) {
+      if (!idCabo || !db.tiposCabo) return '#555555';
+      const cabo = db.tiposCabo.find(c => String(c.id).trim() === String(idCabo).trim());
+      return cabo && cabo.cor ? cabo.cor : '#555555';
     }
     
     function obterCoresModelo(mod) {
@@ -145,7 +156,6 @@
       const edges = [];
       const paresConectados = new Set();
 
-      // Filtra dispositivos baseados na escolha do usuário
       let listaBase = db.dispositivos;
       if (tagFoco) {
         const principal = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === tagFoco);
@@ -179,7 +189,7 @@
         });
       });
 
-      // 2. Cria as linhas respeitando a hierarquia (Superior -> Inferior)
+      // 2. Cria as linhas com a cor do cabo e respeitando a hierarquia
       listaBase.forEach(disp => {
         const origem = disp.dispositivo.trim().toUpperCase();
         const modOrigem = db.modelos.find(m => m.modelo.trim().toUpperCase() === disp.modelo.trim().toUpperCase());
@@ -191,7 +201,9 @@
           if (!destino) return;
 
           const itemDesc = descOrigem.find(d => parsePortaModelo(d).nome.toUpperCase() === portaOrigem);
-          const isPortaSuperior = itemDesc ? parsePortaModelo(itemDesc).isSuperior : false;
+          const infoPortaOrigem = itemDesc ? parsePortaModelo(itemDesc) : { isSuperior: false, tipoCabo: '' };
+          const isPortaSuperior = infoPortaOrigem.isSuperior;
+          let idCaboLinha = infoPortaOrigem.tipoCabo;
 
           // Cria nó secundário se o destino não estava no filtro atual
           if (!nodesMap.has(destino)) {
@@ -227,6 +239,15 @@
             ) || '';
           }
 
+          // Se a porta de origem não tinha tipo de cabo definido, tenta pegar da porta de destino
+          if (!idCaboLinha && dispDestObj && portaDestino) {
+            const modDestObj = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDestObj.modelo.trim().toUpperCase());
+            const itemDescDest = (modDestObj ? modDestObj.descricoes : []).find(d => parsePortaModelo(d).nome.toUpperCase() === portaDestino);
+            if (itemDescDest) idCaboLinha = parsePortaModelo(itemDescDest).tipoCabo;
+          }
+
+          const corDaLinha = obterCorCabo(idCaboLinha);
+
           const noPai = isPortaSuperior ? destino : origem;
           const noFilho = isPortaSuperior ? origem : destino;
           const portaPai = isPortaSuperior ? portaDestino : portaOrigem;
@@ -246,14 +267,14 @@
               label: textoLinha,
               arrows: { to: { enabled: modoLayout !== 'TEIA', scaleFactor: 0.7 } },
               font: { align: 'horizontal', size: 11, color: '#333', background: '#ffffff' },
-              color: { color: '#555555' },
-              width: 2
+              color: { color: corDaLinha, highlight: corDaLinha },
+              width: 3
             });
           }
         });
       });
 
-      // 3. CALCULA O DEGRAU EXATO (Pai + 1) PARA CADA DISPOSITIVO
+      // 3. Calcula o degrau exato (Pai + 1) para cada dispositivo
       const todosIds = Array.from(nodesMap.keys());
       const filhosPorPai = {};
       const temPai = new Set();
@@ -266,12 +287,10 @@
         }
       });
 
-      // Nós raiz são os que estão no topo (não têm nenhum superior conectado acima deles)
       const raizes = todosIds.filter(id => !temPai.has(id));
       const niveis = {};
       const fila = [];
 
-      // Se houver ciclo fechado sem raiz, usa o primeiro nó como nível 0
       (raizes.length > 0 ? raizes : [todosIds[0]]).forEach(r => {
         if (r) {
           niveis[r] = 0;
@@ -279,14 +298,12 @@
         }
       });
 
-      // Propaga o nível: cada filho recebe exatamente (nível do pai + 1)
       while (fila.length > 0) {
         const atual = fila.shift();
         const nivelAtual = niveis[atual];
 
         (filhosPorPai[atual] || []).forEach(filho => {
           const novoNivel = nivelAtual + 1;
-          // Se ainda não tem nível ou encontrou um caminho mais profundo (ex: cascata 100.CJF.201 -> 100.CJF.202)
           if ((niveis[filho] === undefined || novoNivel > niveis[filho]) && novoNivel < 50) {
             niveis[filho] = novoNivel;
             fila.push(filho);
@@ -294,7 +311,6 @@
         });
       }
 
-      // Aplica o degrau calculado em cada nó
       nodesMap.forEach((node, id) => {
         node.level = niveis[id] !== undefined ? niveis[id] : 0;
       });
@@ -320,7 +336,7 @@
           hierarchical: {
             enabled: true,
             direction: modoLayout,
-            sortMethod: 'hubsize', // Obedece estritamente ao node.level calculado acima
+            sortMethod: 'hubsize',
             levelSeparation: modoLayout === 'LR' ? 180 : 130,
             nodeSpacing: 140,
             treeSpacing: 170
