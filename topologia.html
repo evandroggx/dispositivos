@@ -67,6 +67,7 @@
     <input type="text" id="filtro-tag" list="lista-tags-topo" placeholder="Focar na TAG (ex: CJF100)" oninput="desenharTopologia()" />
     <datalist id="lista-tags-topo"></datalist>
     <button onclick="limparFiltros()">Mostrar Tudo</button>
+    <button type="button" id="btn-toggle-legenda" onclick="toggleLegenda()">Ocultar Legenda</button>
   </div>
 
   <div id="area-mapa">
@@ -112,14 +113,35 @@
       }
     });
 
+    let legendaVisivel = true; // Mude para false se quiser que ela comece oculta ao abrir
+
+    function toggleLegenda() {
+      legendaVisivel = !legendaVisivel;
+      renderizarLegendaCabos();
+    }
+
     function renderizarLegendaCabos() {
       const divLeg = document.getElementById('legenda-cabos');
+      const btnLeg = document.getElementById('btn-toggle-legenda');
       if (!divLeg) return;
+
       const cabos = db.tiposCabo || [];
       if (cabos.length === 0) {
         divLeg.style.display = 'none';
+        if (btnLeg) btnLeg.style.display = 'none';
         return;
       }
+
+      if (btnLeg) {
+        btnLeg.style.display = 'inline-block';
+        btnLeg.innerText = legendaVisivel ? 'Ocultar Legenda' : 'Mostrar Legenda';
+      }
+
+      if (!legendaVisivel) {
+        divLeg.style.display = 'none';
+        return;
+      }
+
       divLeg.style.display = 'block';
       divLeg.innerHTML = '<strong>Tipos de Cabo:</strong>' + cabos.map(c =>
         `<div style="margin-top:3px;"><span class="dot" style="background:${c.cor};"></span>${c.id} - ${c.descricao}</div>`
