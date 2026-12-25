@@ -244,17 +244,21 @@
         </div>
       </div>
       
-      <label style="margin-top:10px;">⬆️ Conexões Superiores (Entradas / Trunk):</label>
-      <div class="row">
-        <input type="text" id="novo-mod-sup" placeholder="Separadas por vírgula (ex: TIN) ou deixe vazio" />
+      <!-- Seção Conexões Superiores -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
+        <label style="margin:0;">⬆️ Conexões Superiores (Entradas / Trunk):</label>
+        <input type="number" id="qtd-mod-sup" min="0" max="30" value="0" style="max-width:75px; padding:6px; text-align:center;" oninput="gerarLinhasPortasModelo('sup')" />
       </div>
+      <div id="lista-inputs-sup"></div>
 
-      <label style="margin-top:8px;">⬇️ Conexões Inferiores (Saídas / Campo):</label>
-      <div class="row">
-        <input type="text" id="novo-mod-inf" placeholder="Separadas por vírgula (ex: S1, S2, S3, S4)" />
+      <!-- Seção Conexões Inferiores -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
+        <label style="margin:0;">⬇️ Conexões Inferiores (Saídas / Campo):</label>
+        <input type="number" id="qtd-mod-inf" min="0" max="60" value="0" style="max-width:75px; padding:6px; text-align:center;" oninput="gerarLinhasPortasModelo('inf')" />
       </div>
+      <div id="lista-inputs-inf"></div>
 
-      <div class="row" style="margin-top:12px; margin-bottom:0;">
+      <div class="row" style="margin-top:14px; margin-bottom:0;">
         <button class="btn" style="flex:2;" id="btn-salvar-mod" onclick="salvarModelo()">Salvar Modelo</button>
         <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-mod" onclick="cancelarEdicaoMod()">Cancelar</button>
       </div>
@@ -445,12 +449,54 @@
     }
 
     // --- TELA CONSULTAR ---
-    // Helper que separa o nome limpo da porta e a direção (IN = Superior, OUT = Inferior)
+    // Lê o formato "NOME:DIRECAO:ID_CABO" (ex: "TIN:IN:1")
     function parsePortaModelo(textoBruto) {
       const partes = String(textoBruto || '').split(':');
       const nome = partes[0].trim();
       const dir = (partes[1] || 'OUT').trim().toUpperCase();
-      return { nome, isSuperior: (dir === 'IN' || dir === 'SUP' || dir === 'UP') };
+      const tipoCabo = (partes[2] || '').trim();
+      return {
+        nome,
+        isSuperior: (dir === 'IN' || dir === 'SUP' || dir === 'UP'),
+        tipoCabo
+      };
+    }
+
+    function montarOpcoesSelectCabo(idSelecionado = '') {
+      let html = '<option value="">Tipo Cabo (Padrão)</option>';
+      (db.tiposCabo || []).forEach(c => {
+        const sel = String(c.id) === String(idSelecionado) ? 'selected' : '';
+        html += `<option value="${c.id}" ${sel}>${c.id} - ${c.descricao}</option>`;
+      });
+      return html;
+    }
+
+    // Gera dinamicamente as linhas (Input Nome + Select Tipo de Cabo) conforme o número digitado
+    function gerarLinhasPortasModelo(tipoDir, dadosExistentes = null) {
+      const isSup = tipoDir === 'sup';
+      const inputQtd = document.getElementById(isSup ? 'qtd-mod-sup' : 'qtd-mod-inf');
+      const container = document.getElementById(isSup ? 'lista-inputs-sup' : 'lista-inputs-inf');
+      const qtd = Math.max(0, Math.min(60, Number(inputQtd.value) || 0));
+
+      // Preserva o que o usuário já digitou antes de mudar a quantidade
+      const atuais = dadosExistentes || Array.from(container.querySelectorAll('.linha-porta-mod')).map(row => ({
+        nome: row.querySelector('.inp-porta-nome').value,
+        tipoCabo: row.querySelector('.sel-porta-cabo').value
+      }));
+
+      container.innerHTML = '';
+      for (let i = 0; i < qtd; i++) {
+        const item = atuais[i] || { nome: '', tipoCabo: '' };
+        const placeholder = isSup ? `Ex: TIN${qtd > 1 ? i + 1 : ''}` : `Ex: S${i + 1}`;
+
+        container.innerHTML += `
+          <div class="row linha-porta-mod" style="margin-bottom:6px;">
+            <input type="text" class="inp-porta-nome" value="${item.nome}" placeholder="${placeholder}" style="flex:1;" />
+            <select class="sel-porta-cabo" style="flex:1.2;">
+              ${montarOpcoesSelectCabo(item.tipoCabo)}
+            </select>
+          </div>`;
+      }
     }
 
     function buscarDispositivo() {
@@ -939,7 +985,6 @@
       document.getElementById('edit-mod-original').value = mod.modelo;
       document.getElementById('novo-mod-nome').value = mod.modelo;
 
-      // Lê a cor no formato "#6f42c1,1" e posiciona as barras RGB
       const partesCor = (mod.cor || '#0066cc,1').split(',');
       const rgb = hexParaRgb(partesCor[0]);
       const flagFonte = (partesCor[1] || '1').trim() === '0' ? '0' : '1';
@@ -955,14 +1000,17 @@
       (mod.descricoes || []).forEach(desc => {
         const info = parsePortaModelo(desc);
         if (info.isSuperior) {
-          listaSup.push(info.nome);
+          listaSup.push({ nome: info.nome, tipoCabo: info.tipoCabo });
         } else {
-          listaInf.push(info.nome);
+          listaInf.push({ nome: info.nome, tipoCabo: info.tipoCabo });
         }
       });
 
-      document.getElementById('novo-mod-sup').value = listaSup.join(', ');
-      document.getElementById('novo-mod-inf').value = listaInf.join(', ');
+      document.getElementById('qtd-mod-sup').value = listaSup.length;
+      gerarLinhasPortasModelo('sup', listaSup);
+
+      document.getElementById('qtd-mod-inf').value = listaInf.length;
+      gerarLinhasPortasModelo('inf', listaInf);
 
       document.getElementById('btn-salvar-mod').innerText = 'Salvar Alterações';
       document.getElementById('btn-cancelar-mod').style.display = 'block';
@@ -973,10 +1021,12 @@
       document.getElementById('titulo-form-mod').innerText = 'Cadastrar Novo Modelo';
       document.getElementById('edit-mod-original').value = '';
       document.getElementById('novo-mod-nome').value = '';
-      document.getElementById('novo-mod-sup').value = '';
-      document.getElementById('novo-mod-inf').value = '';
 
-      // Reseta para o azul padrão (#0066cc,1)
+      document.getElementById('qtd-mod-sup').value = 0;
+      document.getElementById('lista-inputs-sup').innerHTML = '';
+      document.getElementById('qtd-mod-inf').value = 0;
+      document.getElementById('lista-inputs-inf').innerHTML = '';
+
       document.getElementById('rgb-r').value = 0;
       document.getElementById('rgb-g').value = 102;
       document.getElementById('rgb-b').value = 204;
@@ -990,6 +1040,7 @@
       document.getElementById('btn-cancelar-mod').style.display = 'none';
     }
 
+
     function salvarModelo() {
       const modeloOriginal = document.getElementById('edit-mod-original').value;
       const modelo = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
@@ -998,27 +1049,31 @@
       const g = document.getElementById('rgb-g').value;
       const b = document.getElementById('rgb-b').value;
       const flagFonte = document.getElementById('cor-fonte').value;
-      const cor = `${rgbParaHex(r, g, b)},${flagFonte}`; // Ex: "#6f42c1,1"
-
-      const textoSup = document.getElementById('novo-mod-sup').value.trim();
-      const textoInf = document.getElementById('novo-mod-inf').value.trim();
+      const cor = `${rgbParaHex(r, g, b)},${flagFonte}`;
 
       if (!modelo) return alert("Preencha o nome do modelo.");
-      if (!textoSup && !textoInf) return alert("Informe pelo menos uma conexão superior ou inferior.");
 
       const descricoes = [];
-      if (textoSup) {
-        textoSup.split(',').forEach(s => {
-          const nomeLimpo = s.trim().toUpperCase();
-          if (nomeLimpo) descricoes.push(`${nomeLimpo}:IN`);
-        });
-      }
-      if (textoInf) {
-        textoInf.split(',').forEach(s => {
-          const nomeLimpo = s.trim().toUpperCase();
-          if (nomeLimpo) descricoes.push(`${nomeLimpo}:OUT`);
-        });
-      }
+      let erroNomeVazio = false;
+
+      // Coleta as portas superiores
+      document.querySelectorAll('#lista-inputs-sup .linha-porta-mod').forEach(row => {
+        const nome = row.querySelector('.inp-porta-nome').value.trim().toUpperCase();
+        const tipoCabo = row.querySelector('.sel-porta-cabo').value;
+        if (!nome) erroNomeVazio = true;
+        else descricoes.push(`${nome}:IN:${tipoCabo}`);
+      });
+
+      // Coleta as portas inferiores
+      document.querySelectorAll('#lista-inputs-inf .linha-porta-mod').forEach(row => {
+        const nome = row.querySelector('.inp-porta-nome').value.trim().toUpperCase();
+        const tipoCabo = row.querySelector('.sel-porta-cabo').value;
+        if (!nome) erroNomeVazio = true;
+        else descricoes.push(`${nome}:OUT:${tipoCabo}`);
+      });
+
+      if (erroNomeVazio) return alert("Preencha o nome de todas as conexões adicionadas.");
+      if (descricoes.length === 0) return alert("Adicione pelo menos 1 conexão superior ou inferior.");
 
       const qtd = descricoes.length;
 
