@@ -245,9 +245,10 @@
     <div id="sub-edicao-cabos" style="display:none;">
       <div class="box">
         <label>Buscar Cabo para Editar:</label>
-        <div class="row">
-          <input type="number" id="novo-cabo-id" placeholder="ID Auto" readonly style="max-width:95px; background:#e9ecef; font-weight:bold; text-align:center;" />
-          <input type="text" id="novo-cabo-desc" placeholder="Descrição (ex: Rede FF)" />
+        <div class="row" style="margin-bottom:0;">
+          <select id="select-edit-cabo" onchange="prepararEdicaoCabo()">
+            <option value="">Selecione um cabo cadastrado ou crie novo abaixo...</option>
+          </select>
         </div>
       </div>
 
@@ -255,7 +256,7 @@
         <label id="titulo-form-cabo">Cadastrar Novo Tipo de Cabo</label>
         <input type="hidden" id="edit-cabo-original" />
         <div class="row">
-          <input type="number" id="novo-cabo-id" placeholder="Número / ID (ex: 1)" style="max-width:130px;" />
+          <input type="number" id="novo-cabo-id" placeholder="ID Auto" readonly style="max-width:95px; background:#e9ecef; font-weight:bold; text-align:center;" />
           <input type="text" id="novo-cabo-desc" placeholder="Descrição (ex: Rede FF)" />
         </div>
 
