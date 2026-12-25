@@ -22,79 +22,46 @@
     .btn-warn { background: #ffc107; color: #000; }
     .btn-sm { padding: 6px 10px; font-size: 13px; }
     .info-card { background: #e9ecef; border-left: 6px solid #0066cc; border-radius: 6px; padding: 16px; margin-bottom: 20px; }
-    .info-card h2 { margin: 0 0 8px 0; font-size: 24px; }
+    .info-card h2 { margin: 0; font-size: 24px; }
     .info-card p { margin: 4px 0; color: #555; font-weight: bold; font-size: 14px; }
+    .hierarquia-titulo { font-size: 13px; font-weight: bold; color: #444; text-transform: uppercase; margin: 16px 0 8px 0; padding-bottom: 4px; border-bottom: 2px solid #ddd; }
+    .grid-superior { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
     .grid-conexoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .slot-card { border: 1px solid #ddd; border-radius: 8px; padding: 10px; background: #f8f9fa; }
     .slot-card span { display: block; font-size: 12px; font-weight: bold; color: #666; margin-bottom: 6px; }
     .btn-tag { width: 100%; padding: 10px 4px; background: #0066cc; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; word-break: break-word; }
     .btn-tag.vazio { background: #6c757d; }
     .btn-tag.nao-cadastrado { background: #ffc107; color: #000; }
-    .list-item { padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .status-msg { text-align: center; color: #666; font-size: 14px; padding: 10px; }
     .edit-slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; margin-bottom: 10px; }
     .edit-slot-item label { font-size: 11px; color: #555; margin-bottom: 2px; }
     .edit-slot-item input { padding: 8px; font-size: 14px; }
     .login-card { max-width: 360px; margin: 20px auto; border: 1px solid #ccc; border-radius: 8px; padding: 20px; background: #f8f9fa; text-align: center; }
-    /* Modal de Seleção de Porta Bidirecional */
-    .modal-overlay {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center;
-      z-index: 9999; padding: 16px; box-sizing: border-box;
-    }
-    .modal-box {
-      background: #fff; border-radius: 10px; padding: 20px; width: 100%; max-width: 400px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.3); max-height: 85vh; overflow-y: auto;
-    }
-    .modal-box h3 { margin: 0 0 8px 0; font-size: 18px; color: #222; }
-    .modal-box p { margin: 0 0 14px 0; font-size: 13px; color: #555; }
-    .modal-portas-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
-    .btn-porta-livre {
-      padding: 12px 8px; background: #0066cc; color: #fff; border: none; border-radius: 6px;
-      font-weight: bold; font-size: 14px; cursor: pointer; text-align: center;
-    }
-    .btn-porta-livre:active { background: #004c99; }
-    .btn-porta-ocupada {
-      padding: 12px 8px; background: #e9ecef; color: #777; border: 1px solid #ccc; border-radius: 6px;
-      font-size: 12px; cursor: not-allowed; text-align: center;
-    }
-    .hierarquia-titulo {
-      font-size: 13px;
-      font-weight: bold;
-      color: #444;
-      text-transform: uppercase;
-      margin: 16px 0 8px 0;
-      padding-bottom: 4px;
-      border-bottom: 2px solid #ddd;
-    }
-    .grid-superior {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 12px;
-    }
+
     /* Lista de Sugestões Customizada (Compatível com iPhone/Safari) */
     .autocomplete-wrapper { position: relative; flex: 1; }
-    .lista-sugestoes-custom {
-      position: absolute; top: 100%; left: 0; right: 0;
-      background: #fff; border: 1px solid #ccc; border-top: none;
-      border-radius: 0 0 8px 8px; max-height: 240px; overflow-y: auto;
-      z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-    }
+    .lista-sugestoes-custom { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #ccc; border-top: none; border-radius: 0 0 8px 8px; max-height: 240px; overflow-y: auto; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
     .sugestao-item { padding: 10px 12px; border-bottom: 1px solid #eee; cursor: pointer; }
     .sugestao-item:active, .sugestao-item:hover { background: #e9ecef; }
     .sugestao-item strong { color: #0066cc; font-size: 15px; display: block; }
     .sugestao-item small { color: #555; font-size: 12px; display: block; margin-top: 2px; }
-    
+
     /* Seletor de Cor RGB */
     .rgb-box { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 10px; margin-top: 8px; }
     .rgb-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; font-weight: bold; }
     .rgb-row input[type="range"] { flex: 1; padding: 0; margin: 0; }
     .rgb-val { width: 32px; text-align: right; font-family: monospace; }
-    .preview-cor-box {
-      margin-top: 10px; padding: 12px; border-radius: 6px; text-align: center;
-      font-weight: bold; font-size: 15px; border: 2px solid rgba(0,0,0,0.2);
-    }
+    .preview-cor-box { margin-top: 10px; padding: 12px; border-radius: 6px; text-align: center; font-weight: bold; font-size: 15px; border: 2px solid rgba(0,0,0,0.2); }
+
+    /* Modal de Seleção de Porta Bidirecional */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 16px; box-sizing: border-box; }
+    .modal-box { background: #fff; border-radius: 10px; padding: 20px; width: 100%; max-width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); max-height: 85vh; overflow-y: auto; }
+    .modal-box h3 { margin: 0 0 8px 0; font-size: 18px; color: #222; }
+    .modal-box p { margin: 0 0 14px 0; font-size: 13px; color: #555; }
+    .modal-portas-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+    .btn-porta-livre { padding: 12px 8px; background: #0066cc; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; text-align: center; }
+    .btn-porta-livre:active { background: #004c99; }
+    .btn-porta-ocupada { padding: 12px 8px; background: #e9ecef; color: #777; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; cursor: not-allowed; text-align: center; }
   </style>
 </head>
 <body>
@@ -107,13 +74,12 @@
   <div class="tabs">
     <div class="tab active" id="tab-consultar" onclick="mudarAba('consultar')">Consultar</div>
     <div class="tab" onclick="window.location.href='topologia.html'">Topologia</div>
-    <div class="tab" id="tab-dispositivos" onclick="mudarAba('dispositivos')">TAGs</div>
-    <div class="tab" id="tab-modelos" onclick="mudarAba('modelos')">Modelos</div>
+    <div class="tab" id="tab-edicao" onclick="mudarAba('edicao')">Edição</div>
   </div>
 
   <div id="loading" class="status-msg">Sincronizando com a planilha...</div>
 
-  <!-- TELA LOGIN (Aparece ao tentar editar sem estar logado) -->
+  <!-- TELA LOGIN -->
   <div id="tela-login" style="display:none;">
     <div class="login-card">
       <h3 style="margin-top:0;">Acesso Restrito para Edição</h3>
@@ -162,108 +128,167 @@
     </div>
   </div>
 
-  <!-- TELA 2: DISPOSITIVOS -->
-  <div id="tela-dispositivos" style="display:none;">
-    <div class="box">
-      <label>Buscar TAG para Editar:</label>
+  <!-- TELA 2: EDIÇÃO UNIFICADA -->
+  <div id="tela-edicao" style="display:none;">
+    <div class="box" style="background:#e9ecef; border-color:#bbb;">
+      <label>O que você deseja cadastrar ou editar?</label>
       <div class="row" style="margin-bottom:0;">
-        <input type="text" id="busca-edit-disp" list="sugestoes-dispositivos" placeholder="Selecione ou digite a TAG (ex: CJF100)" oninput="buscarParaEditarDisp()" />
-        <datalist id="sugestoes-dispositivos"></datalist>
-        <button class="btn btn-sec" onclick="limparBuscaEditDisp()">Limpar</button>
+        <select id="seletor-sub-edicao" onchange="alternarSubEdicao()" style="font-weight:bold;">
+          <option value="tags">TAGs (Equipamentos / Instrumentos)</option>
+          <option value="modelos">Modelos</option>
+          <option value="cabos">Tipos de Cabos / Protocolos</option>
+        </select>
       </div>
     </div>
 
-    <div class="box" id="box-form-disp">
-      <label id="titulo-form-disp">Cadastrar Nova TAG</label>
-      <input type="hidden" id="edit-disp-original" />
-      <div class="row"><input type="text" id="novo-disp-nome" placeholder="TAG (ex: CJF101)" /></div>
-      <div class="row"><select id="novo-disp-modelo" onchange="renderizarCamposConexaoForm()"></select></div>
-      <div class="row"><input type="text" id="novo-disp-local" placeholder="Local (ex: FEL2)" /></div>
-      
-      <!-- 5 Campos de Descrição -->
-      <div class="row"><input type="text" id="novo-disp-desc1" placeholder="Descrição 1" /></div>
-      <div class="row"><input type="text" id="novo-disp-desc2" placeholder="Descrição 2" /></div>
-      <div class="row"><input type="text" id="novo-disp-desc3" placeholder="Descrição 3" /></div>
-      <div class="row"><input type="text" id="novo-disp-desc4" placeholder="Descrição 4" /></div>
-      <div class="row"><input type="text" id="novo-disp-desc5" placeholder="Descrição 5" /></div>
-      
-      <div id="container-campos-conexoes" class="edit-slots-grid"></div>
+    <!-- SUB-TELA A: TAGs -->
+    <div id="sub-edicao-tags">
+      <div class="box">
+        <label>Buscar TAG para Editar:</label>
+        <div class="row" style="margin-bottom:0;">
+          <input type="text" id="busca-edit-disp" list="sugestoes-dispositivos" placeholder="Selecione ou digite a TAG (ex: CJF100)" oninput="buscarParaEditarDisp()" />
+          <datalist id="sugestoes-dispositivos"></datalist>
+          <button class="btn btn-sec" onclick="limparBuscaEditDisp()">Limpar</button>
+        </div>
+      </div>
 
-      <div class="row" style="margin-bottom:0;">
-        <button class="btn" style="flex:2;" id="btn-salvar-disp" onclick="salvarDispositivo()">Salvar TAG</button>
-        <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-disp" onclick="cancelarEdicaoDisp()">Cancelar</button>
+      <div class="box" id="box-form-disp">
+        <label id="titulo-form-disp">Cadastrar Nova TAG</label>
+        <input type="hidden" id="edit-disp-original" />
+        <div class="row"><input type="text" id="novo-disp-nome" placeholder="TAG (ex: CJF101)" /></div>
+        <div class="row"><select id="novo-disp-modelo" onchange="renderizarCamposConexaoForm()"></select></div>
+        <div class="row"><input type="text" id="novo-disp-local" placeholder="Local (ex: FEL2)" /></div>
+        
+        <div class="row"><input type="text" id="novo-disp-desc1" placeholder="Descrição 1" /></div>
+        <div class="row"><input type="text" id="novo-disp-desc2" placeholder="Descrição 2" /></div>
+        <div class="row"><input type="text" id="novo-disp-desc3" placeholder="Descrição 3" /></div>
+        <div class="row"><input type="text" id="novo-disp-desc4" placeholder="Descrição 4" /></div>
+        <div class="row"><input type="text" id="novo-disp-desc5" placeholder="Descrição 5" /></div>
+
+        <div id="container-campos-conexoes" class="edit-slots-grid"></div>
+
+        <div class="row" style="margin-bottom:0;">
+          <button class="btn" style="flex:2;" id="btn-salvar-disp" onclick="salvarDispositivo()">Salvar TAG</button>
+          <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-disp" onclick="cancelarEdicaoDisp()">Cancelar</button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- TELA 3: MODELOS -->
-  <div id="tela-modelos" style="display:none;">
-    <div class="box">
-      <label>Buscar Modelo para Editar:</label>
-      <div class="row" style="margin-bottom:0;">
-        <input type="text" id="busca-edit-mod" list="sugestoes-modelos" placeholder="Selecione ou digite o modelo..." oninput="buscarParaEditarMod()" />
-        <datalist id="sugestoes-modelos"></datalist>
-        <button class="btn btn-sec" onclick="limparBuscaEditMod()">Limpar</button>
+    <!-- SUB-TELA B: MODELOS -->
+    <div id="sub-edicao-modelos" style="display:none;">
+      <div class="box">
+        <label>Buscar Modelo para Editar:</label>
+        <div class="row" style="margin-bottom:0;">
+          <input type="text" id="busca-edit-mod" list="sugestoes-modelos" placeholder="Selecione ou digite o modelo..." oninput="buscarParaEditarMod()" />
+          <datalist id="sugestoes-modelos"></datalist>
+          <button class="btn btn-sec" onclick="limparBuscaEditMod()">Limpar</button>
+        </div>
+      </div>
+
+      <div class="box" id="box-form-mod">
+        <label id="titulo-form-mod">Cadastrar Novo Modelo</label>
+        <input type="hidden" id="edit-mod-original" />
+        <div class="row">
+          <input type="text" id="novo-mod-nome" placeholder="Nome do Modelo (ex: F2-JBSC-8)" oninput="atualizarPreviewCor()" />
+        </div>
+
+        <div class="rgb-box">
+          <label style="margin-bottom:8px;">Cor da Caixa na Topologia (RGB):</label>
+          <div class="rgb-row">
+            <span style="color:#dc3545; width:16px;">R</span>
+            <input type="range" id="rgb-r" min="0" max="255" value="0" oninput="atualizarPreviewCor()" />
+            <span class="rgb-val" id="val-r">0</span>
+          </div>
+          <div class="rgb-row">
+            <span style="color:#198754; width:16px;">G</span>
+            <input type="range" id="rgb-g" min="0" max="255" value="102" oninput="atualizarPreviewCor()" />
+            <span class="rgb-val" id="val-g">102</span>
+          </div>
+          <div class="rgb-row">
+            <span style="color:#0d6efd; width:16px;">B</span>
+            <input type="range" id="rgb-b" min="0" max="255" value="204" oninput="atualizarPreviewCor()" />
+            <span class="rgb-val" id="val-b">204</span>
+          </div>
+
+          <div class="row" style="margin-top:8px; margin-bottom:0;">
+            <select id="cor-fonte" onchange="atualizarPreviewCor()">
+              <option value="1">Texto Branco</option>
+              <option value="0">Texto Preto</option>
+            </select>
+          </div>
+
+          <div id="preview-cor" class="preview-cor-box" style="background:#0066cc; color:#ffffff;">
+            EXEMPLO DE TAG
+          </div>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
+          <label style="margin:0;">⬆️ Conexões Superiores (Entradas / Trunk):</label>
+          <input type="number" id="qtd-mod-sup" min="0" max="30" value="0" style="max-width:75px; padding:6px; text-align:center;" oninput="gerarLinhasPortasModelo('sup')" />
+        </div>
+        <div id="lista-inputs-sup"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
+          <label style="margin:0;">⬇️ Conexões Inferiores (Saídas / Campo):</label>
+          <input type="number" id="qtd-mod-inf" min="0" max="60" value="0" style="max-width:75px; padding:6px; text-align:center;" oninput="gerarLinhasPortasModelo('inf')" />
+        </div>
+        <div id="lista-inputs-inf"></div>
+
+        <div class="row" style="margin-top:14px; margin-bottom:0;">
+          <button class="btn" style="flex:2;" id="btn-salvar-mod" onclick="salvarModelo()">Salvar Modelo</button>
+          <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-mod" onclick="cancelarEdicaoMod()">Cancelar</button>
+        </div>
       </div>
     </div>
 
-    <div class="box" id="box-form-mod">
-      <label id="titulo-form-mod">Cadastrar Novo Modelo</label>
-      <input type="hidden" id="edit-mod-original" />
-      <div class="row">
-        <input type="text" id="novo-mod-nome" placeholder="Nome do Modelo (ex: F2-JBSC-8)" oninput="atualizarPreviewCor()" />
-      </div>
-
-      <!-- Seletor de Cor RGB + Cor da Fonte -->
-      <div class="rgb-box">
-        <label style="margin-bottom:8px;">Cor da Caixa na Topologia (RGB):</label>
-        <div class="rgb-row">
-          <span style="color:#dc3545; width:16px;">R</span>
-          <input type="range" id="rgb-r" min="0" max="255" value="0" oninput="atualizarPreviewCor()" />
-          <span class="rgb-val" id="val-r">0</span>
-        </div>
-        <div class="rgb-row">
-          <span style="color:#198754; width:16px;">G</span>
-          <input type="range" id="rgb-g" min="0" max="255" value="102" oninput="atualizarPreviewCor()" />
-          <span class="rgb-val" id="val-g">102</span>
-        </div>
-        <div class="rgb-row">
-          <span style="color:#0d6efd; width:16px;">B</span>
-          <input type="range" id="rgb-b" min="0" max="255" value="204" oninput="atualizarPreviewCor()" />
-          <span class="rgb-val" id="val-b">204</span>
-        </div>
-
-        <div class="row" style="margin-top:8px; margin-bottom:0;">
-          <select id="cor-fonte" onchange="atualizarPreviewCor()">
-            <option value="1">Texto Branco</option>
-            <option value="0">Texto Preto</option>
+    <!-- SUB-TELA C: TIPOS DE CABOS -->
+    <div id="sub-edicao-cabos" style="display:none;">
+      <div class="box">
+        <label>Buscar Cabo para Editar:</label>
+        <div class="row" style="margin-bottom:0;">
+          <select id="select-edit-cabo" onchange="prepararEdicaoCabo()">
+            <option value="">Selecione um cabo cadastrado ou crie novo abaixo...</option>
           </select>
         </div>
+      </div>
 
-        <div id="preview-cor" class="preview-cor-box" style="background:#0066cc; color:#ffffff;">
-          EXEMPLO DE TAG
+      <div class="box" id="box-form-cabo">
+        <label id="titulo-form-cabo">Cadastrar Novo Tipo de Cabo</label>
+        <input type="hidden" id="edit-cabo-original" />
+        <div class="row">
+          <input type="number" id="novo-cabo-id" placeholder="Número / ID (ex: 1)" style="max-width:130px;" />
+          <input type="text" id="novo-cabo-desc" placeholder="Descrição (ex: Rede FF)" />
+        </div>
+
+        <div class="rgb-box">
+          <label style="margin-bottom:8px;">Cor da Linha na Topologia (RGB):</label>
+          <div class="rgb-row">
+            <span style="color:#dc3545; width:16px;">R</span>
+            <input type="range" id="cabo-r" min="0" max="255" value="253" oninput="atualizarPreviewCabo()" />
+            <span class="rgb-val" id="val-cabo-r">253</span>
+          </div>
+          <div class="rgb-row">
+            <span style="color:#198754; width:16px;">G</span>
+            <input type="range" id="cabo-g" min="0" max="255" value="126" oninput="atualizarPreviewCabo()" />
+            <span class="rgb-val" id="val-cabo-g">126</span>
+          </div>
+          <div class="rgb-row">
+            <span style="color:#0d6efd; width:16px;">B</span>
+            <input type="range" id="cabo-b" min="0" max="255" value="20" oninput="atualizarPreviewCabo()" />
+            <span class="rgb-val" id="val-cabo-b">20</span>
+          </div>
+
+          <div id="preview-cabo" style="margin-top:10px; height:10px; border-radius:5px; background:#fd7e14;"></div>
+          <div id="preview-cabo-texto" style="text-align:center; font-size:12px; font-weight:bold; margin-top:4px; color:#444;">#fd7e14</div>
+        </div>
+
+        <div class="row" style="margin-top:12px; margin-bottom:0;">
+          <button class="btn" style="flex:2;" id="btn-salvar-cabo" onclick="salvarCabo()">Salvar Tipo de Cabo</button>
+          <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-cabo" onclick="cancelarEdicaoCabo()">Cancelar</button>
         </div>
       </div>
-      
-      <!-- Seção Conexões Superiores -->
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
-        <label style="margin:0;">⬆️ Conexões Superiores (Entradas / Trunk):</label>
-        <input type="number" id="qtd-mod-sup" min="0" max="30" value="0" style="max-width:75px; padding:6px; text-align:center;" oninput="gerarLinhasPortasModelo('sup')" />
-      </div>
-      <div id="lista-inputs-sup"></div>
-
-      <!-- Seção Conexões Inferiores -->
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
-        <label style="margin:0;">⬇️ Conexões Inferiores (Saídas / Campo):</label>
-        <input type="number" id="qtd-mod-inf" min="0" max="60" value="0" style="max-width:75px; padding:6px; text-align:center;" oninput="gerarLinhasPortasModelo('inf')" />
-      </div>
-      <div id="lista-inputs-inf"></div>
-
-      <div class="row" style="margin-top:14px; margin-bottom:0;">
-        <button class="btn" style="flex:2;" id="btn-salvar-mod" onclick="salvarModelo()">Salvar Modelo</button>
-        <button class="btn btn-sec" style="flex:1; display:none;" id="btn-cancelar-mod" onclick="cancelarEdicaoMod()">Cancelar</button>
-      </div>
     </div>
+
   </div>
 
   <!-- MODAL SELEÇÃO DE PORTA BIDIRECIONAL -->
@@ -275,18 +300,18 @@
       <button class="btn btn-sec" style="width:100%;" id="btn-cancelar-modal-porta">Cancelar</button>
     </div>
   </div>
-  
+
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxoGFV97MvaGKqTsjbORCDs2ImJ07Qa7pmMOwRUdNYFTqPhDgsCFI0SpXDlUPyPsOg0JQ/exec";
+    const API_URL = "COLE_SUA_URL_DO_APPS_SCRIPT_AQUI";
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
 
-    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [], usuarios: [] };
+    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [], usuarios: [], tiposCabo: [] };
     let filaPendente = JSON.parse(localStorage.getItem('fila_sync')) || [];
     let usuarioLogado = JSON.parse(localStorage.getItem('usuario_logado')) || null;
-    let abaDestinoAposLogin = 'dispositivos';
+    let abaDestinoAposLogin = 'edicao';
 
     function atualizarStatusUI() {
       const barra = document.getElementById('barra-status');
@@ -314,7 +339,6 @@
       }
     }
 
-    // --- AUTENTICAÇÃO ---
     function fazerLogin() {
       const u = document.getElementById('login-user').value.trim();
       const p = document.getElementById('login-pass').value.trim();
@@ -345,12 +369,11 @@
           mudarAba('consultar');
         }
       } else {
-        abaDestinoAposLogin = 'dispositivos';
+        abaDestinoAposLogin = 'edicao';
         mudarAba('login');
       }
     }
 
-    // --- SINCRONIZAÇÃO ---
     async function processarFila() {
       if (!navigator.onLine || filaPendente.length === 0) {
         atualizarStatusUI();
@@ -376,18 +399,13 @@
 
     function carregarBanco(dispositivoParaAbrir = null) {
       atualizarStatusUI();
-      
-      // Verifica se o usuário já está dentro de alguma outra tela
       const emOutraTela = 
         document.getElementById('tela-login').style.display !== 'none' ||
-        document.getElementById('tela-dispositivos').style.display !== 'none' ||
-        document.getElementById('tela-modelos').style.display !== 'none';
+        document.getElementById('tela-edicao').style.display !== 'none';
 
       if (db.dispositivos.length > 0) {
         document.getElementById('loading').style.display = 'none';
-        if (!emOutraTela) {
-          document.getElementById('tela-consultar').style.display = 'block';
-        }
+        if (!emOutraTela) document.getElementById('tela-consultar').style.display = 'block';
         atualizarListas();
       }
 
@@ -402,8 +420,7 @@
             
             const aindaEmOutraTela = 
               document.getElementById('tela-login').style.display !== 'none' ||
-              document.getElementById('tela-dispositivos').style.display !== 'none' ||
-              document.getElementById('tela-modelos').style.display !== 'none';
+              document.getElementById('tela-edicao').style.display !== 'none';
 
             if (dispositivoParaAbrir) {
               document.getElementById('busca').value = dispositivoParaAbrir;
@@ -416,16 +433,12 @@
           })
           .catch(() => {
             document.getElementById('loading').innerText = 'Modo offline ativo.';
-            if (!emOutraTela) {
-              document.getElementById('tela-consultar').style.display = 'block';
-            }
+            if (!emOutraTela) document.getElementById('tela-consultar').style.display = 'block';
             atualizarStatusUI();
           });
       } else {
         document.getElementById('loading').style.display = 'none';
-        if (!emOutraTela) {
-          document.getElementById('tela-consultar').style.display = 'block';
-        }
+        if (!emOutraTela) document.getElementById('tela-consultar').style.display = 'block';
       }
     }
 
@@ -436,21 +449,26 @@
     }
 
     function mudarAba(aba) {
-      // Protege as abas de edição com login
-      if ((aba === 'dispositivos' || aba === 'modelos') && !usuarioLogado) {
-        abaDestinoAposLogin = aba;
+      if (aba === 'edicao' && !usuarioLogado) {
+        abaDestinoAposLogin = 'edicao';
         aba = 'login';
       }
 
-      ['consultar', 'dispositivos', 'modelos', 'login'].forEach(t => {
-        document.getElementById('tela-' + t).style.display = (t === aba) ? 'block' : 'none';
+      ['consultar', 'edicao', 'login'].forEach(t => {
+        const el = document.getElementById('tela-' + t);
+        if (el) el.style.display = (t === aba) ? 'block' : 'none';
         const tabBtn = document.getElementById('tab-' + t);
         if (tabBtn) tabBtn.classList.toggle('active', t === aba);
       });
     }
 
-    // --- TELA CONSULTAR ---
-    // Lê o formato "NOME:DIRECAO:ID_CABO" (ex: "TIN:IN:1")
+    function alternarSubEdicao() {
+      const escolha = document.getElementById('seletor-sub-edicao').value;
+      document.getElementById('sub-edicao-tags').style.display = (escolha === 'tags') ? 'block' : 'none';
+      document.getElementById('sub-edicao-modelos').style.display = (escolha === 'modelos') ? 'block' : 'none';
+      document.getElementById('sub-edicao-cabos').style.display = (escolha === 'cabos') ? 'block' : 'none';
+    }
+
     function parsePortaModelo(textoBruto) {
       const partes = String(textoBruto || '').split(':');
       const nome = partes[0].trim();
@@ -463,42 +481,65 @@
       };
     }
 
-    function montarOpcoesSelectCabo(idSelecionado = '') {
-      let html = '<option value="">Tipo Cabo (Padrão)</option>';
-      (db.tiposCabo || []).forEach(c => {
-        const sel = String(c.id) === String(idSelecionado) ? 'selected' : '';
-        html += `<option value="${c.id}" ${sel}>${c.id} - ${c.descricao}</option>`;
-      });
-      return html;
-    }
+    // --- TELA CONSULTAR ---
+    function aoDigitarBusca() {
+      const input = document.getElementById('busca');
+      const termo = input.value.trim().toUpperCase();
+      const dropdown = document.getElementById('dropdown-sugestoes');
 
-    // Gera dinamicamente as linhas (Input Nome + Select Tipo de Cabo) conforme o número digitado
-    function gerarLinhasPortasModelo(tipoDir, dadosExistentes = null) {
-      const isSup = tipoDir === 'sup';
-      const inputQtd = document.getElementById(isSup ? 'qtd-mod-sup' : 'qtd-mod-inf');
-      const container = document.getElementById(isSup ? 'lista-inputs-sup' : 'lista-inputs-inf');
-      const qtd = Math.max(0, Math.min(60, Number(inputQtd.value) || 0));
+      buscarDispositivo();
 
-      // Preserva o que o usuário já digitou antes de mudar a quantidade
-      const atuais = dadosExistentes || Array.from(container.querySelectorAll('.linha-porta-mod')).map(row => ({
-        nome: row.querySelector('.inp-porta-nome').value,
-        tipoCabo: row.querySelector('.sel-porta-cabo').value
-      }));
-
-      container.innerHTML = '';
-      for (let i = 0; i < qtd; i++) {
-        const item = atuais[i] || { nome: '', tipoCabo: '' };
-        const placeholder = isSup ? `Ex: TIN${qtd > 1 ? i + 1 : ''}` : `Ex: S${i + 1}`;
-
-        container.innerHTML += `
-          <div class="row linha-porta-mod" style="margin-bottom:6px;">
-            <input type="text" class="inp-porta-nome" value="${item.nome}" placeholder="${placeholder}" style="flex:1;" />
-            <select class="sel-porta-cabo" style="flex:1.2;">
-              ${montarOpcoesSelectCabo(item.tipoCabo)}
-            </select>
-          </div>`;
+      if (!termo) {
+        dropdown.style.display = 'none';
+        return;
       }
+
+      const filtrados = db.dispositivos.filter(d => {
+        const matchTag = d.dispositivo.toUpperCase().includes(termo);
+        const matchLocal = (d.local || '').toUpperCase().includes(termo);
+        const matchModelo = (d.modelo || '').toUpperCase().includes(termo);
+        const matchDesc = (d.descricoes || []).some(desc => (desc || '').toUpperCase().includes(termo));
+        return matchTag || matchLocal || matchModelo || matchDesc;
+      });
+
+      if (filtrados.length === 1 && filtrados[0].dispositivo.toUpperCase() === termo) {
+        dropdown.style.display = 'none';
+        return;
+      }
+
+      if (filtrados.length === 0) {
+        dropdown.innerHTML = '<div class="sugestao-item"><small>Nenhuma TAG encontrada.</small></div>';
+        dropdown.style.display = 'block';
+        return;
+      }
+
+      dropdown.innerHTML = '';
+      filtrados.slice(0, 30).forEach(d => {
+        const textosDesc = (d.descricoes || []).filter(txt => txt && txt.trim() !== '').join(' | ');
+        const subtitulo = textosDesc ? `${d.modelo} • ${d.local} • ${textosDesc}` : `${d.modelo} • ${d.local}`;
+
+        const div = document.createElement('div');
+        div.className = 'sugestao-item';
+        div.innerHTML = `<strong>${d.dispositivo}</strong><small>${subtitulo}</small>`;
+        div.onclick = () => selecionarSugestao(d.dispositivo);
+        dropdown.appendChild(div);
+      });
+
+      dropdown.style.display = 'block';
     }
+
+    function selecionarSugestao(nomeTag) {
+      document.getElementById('busca').value = nomeTag;
+      document.getElementById('dropdown-sugestoes').style.display = 'none';
+      buscarDispositivo();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.autocomplete-wrapper')) {
+        const drop = document.getElementById('dropdown-sugestoes');
+        if (drop) drop.style.display = 'none';
+      }
+    });
 
     function buscarDispositivo() {
       const termo = document.getElementById('busca').value.trim().toUpperCase();
@@ -570,100 +611,10 @@
       document.getElementById('secao-inferior').style.display = temInf ? 'block' : 'none';
     }
 
-    function abrirDispositivoVinculado(nomeDispositivo) {
-      const existe = db.dispositivos.some(d => d.dispositivo.trim().toUpperCase() === nomeDispositivo.toUpperCase());
-      
-      if (!existe) {
-        if (confirm(`A TAG "${nomeDispositivo}" não está cadastrado. Deseja cadastrá-lo agora?`)) {
-          cancelarEdicaoDisp(); // Garante que o formulário esteja limpo
-          mudarAba('dispositivos');
-          document.getElementById('novo-disp-nome').value = nomeDispositivo.toUpperCase();
-          document.getElementById('box-form-disp').scrollIntoView({ behavior: 'smooth' });
-        }
-        return;
-      }
-
-      document.getElementById('busca').value = nomeDispositivo;
-      buscarDispositivo();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function aoDigitarBusca() {
-      const input = document.getElementById('busca');
-      const termo = input.value.trim().toUpperCase();
-      const dropdown = document.getElementById('dropdown-sugestoes');
-
-      // Tenta abrir o cartão se o texto digitado já for o nome exato de uma TAG
-      buscarDispositivo();
-
-      if (!termo) {
-        dropdown.style.display = 'none';
-        return;
-      }
-
-      // Filtra por TAG, Local, Modelo ou qualquer uma das 5 Descrições
-      const filtrados = db.dispositivos.filter(d => {
-        const matchTag = d.dispositivo.toUpperCase().includes(termo);
-        const matchLocal = (d.local || '').toUpperCase().includes(termo);
-        const matchModelo = (d.modelo || '').toUpperCase().includes(termo);
-        const matchDesc = (d.descricoes || []).some(desc => (desc || '').toUpperCase().includes(termo));
-        return matchTag || matchLocal || matchModelo || matchDesc;
-      });
-
-      // Se encontrou apenas 1 resultado e já é exatamente o que está digitado, esconde o menu
-      if (filtrados.length === 1 && filtrados[0].dispositivo.toUpperCase() === termo) {
-        dropdown.style.display = 'none';
-        return;
-      }
-
-      if (filtrados.length === 0) {
-        dropdown.innerHTML = '<div class="sugestao-item"><small>Nenhuma TAG encontrada.</small></div>';
-        dropdown.style.display = 'block';
-        return;
-      }
-
-      dropdown.innerHTML = '';
-      filtrados.slice(0, 30).forEach(d => {
-        const textosDesc = (d.descricoes || []).filter(txt => txt && txt.trim() !== '').join(' | ');
-        const subtitulo = textosDesc ? `${d.modelo} • ${d.local} • ${textosDesc}` : `${d.modelo} • ${d.local}`;
-
-        const div = document.createElement('div');
-        div.className = 'sugestao-item';
-        div.innerHTML = `<strong>${d.dispositivo}</strong><small>${subtitulo}</small>`;
-        div.onclick = () => selecionarSugestao(d.dispositivo);
-        dropdown.appendChild(div);
-      });
-
-      dropdown.style.display = 'block';
-    }
-
-    function selecionarSugestao(nomeTag) {
-      document.getElementById('busca').value = nomeTag;
-      document.getElementById('dropdown-sugestoes').style.display = 'none';
-      buscarDispositivo();
-    }
-    
     function limparBusca() {
       document.getElementById('busca').value = '';
       document.getElementById('dropdown-sugestoes').style.display = 'none';
       document.getElementById('resultado').style.display = 'none';
-    }
-
-    // Fecha a lista suspensa se tocar fora da caixa de busca
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.autocomplete-wrapper')) {
-        const drop = document.getElementById('dropdown-sugestoes');
-        if (drop) drop.style.display = 'none';
-      }
-    });
-    
-    function atalhoEditarDispositivoAtual() {
-      const nomeAtual = document.getElementById('res-nome').innerText.trim();
-      if (!nomeAtual) return;
-
-      mudarAba('dispositivos');
-      document.getElementById('busca-edit-disp').value = nomeAtual;
-      prepararEdicaoDisp(nomeAtual);
     }
 
     function atalhoVerNaTopologia() {
@@ -671,8 +622,48 @@
       if (!nomeAtual) return;
       window.location.href = `topologia.html?tag=${encodeURIComponent(nomeAtual)}`;
     }
-    
-    // --- TELA DISPOSITIVOS (SINCRONIZAÇÃO PORTA A PORTA) ---
+
+    function atalhoEditarDispositivoAtual() {
+      const nomeAtual = document.getElementById('res-nome').innerText.trim();
+      if (!nomeAtual) return;
+
+      mudarAba('edicao');
+      document.getElementById('seletor-sub-edicao').value = 'tags';
+      alternarSubEdicao();
+      document.getElementById('busca-edit-disp').value = nomeAtual;
+      prepararEdicaoDisp(nomeAtual);
+    }
+
+    function abrirDispositivoVinculado(nomeDispositivo) {
+      const existe = db.dispositivos.some(d => d.dispositivo.trim().toUpperCase() === nomeDispositivo.toUpperCase());
+      if (!existe) {
+        if (confirm(`A TAG "${nomeDispositivo}" não está cadastrada. Deseja cadastrá-la agora?`)) {
+          cancelarEdicaoDisp();
+          mudarAba('edicao');
+          document.getElementById('seletor-sub-edicao').value = 'tags';
+          alternarSubEdicao();
+          document.getElementById('novo-disp-nome').value = nomeDispositivo.toUpperCase();
+          document.getElementById('box-form-disp').scrollIntoView({ behavior: 'smooth' });
+        }
+        return;
+      }
+      document.getElementById('busca').value = nomeDispositivo;
+      buscarDispositivo();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- SUB-TELA A: TAGs ---
+    function buscarParaEditarDisp() {
+      const termo = document.getElementById('busca-edit-disp').value.trim().toUpperCase();
+      const disp = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === termo);
+      if (disp) prepararEdicaoDisp(disp.dispositivo);
+    }
+
+    function limparBuscaEditDisp() {
+      document.getElementById('busca-edit-disp').value = '';
+      cancelarEdicaoDisp();
+    }
+
     function renderizarCamposConexaoForm(conexoesObj = {}) {
       const modeloSel = document.getElementById('novo-disp-modelo').value;
       const container = document.getElementById('container-campos-conexoes');
@@ -688,7 +679,7 @@
         const badgeDir = infoPorta.isSuperior ? '⬆️' : '⬇️';
         const chavePorta = label.toUpperCase();
         const val = (conexoesObj && conexoesObj[chavePorta]) ? conexoesObj[chavePorta] : '';
-        
+
         container.innerHTML += `
           <div class="edit-slot-item">
             <label>${badgeDir} ${label}</label>
@@ -718,7 +709,7 @@
       document.getElementById('btn-cancelar-disp').style.display = 'block';
       document.getElementById('box-form-disp').scrollIntoView({ behavior: 'smooth' });
     }
-    
+
     function cancelarEdicaoDisp() {
       document.getElementById('titulo-form-disp').innerText = 'Cadastrar Nova TAG';
       document.getElementById('edit-disp-original').value = '';
@@ -730,7 +721,6 @@
         document.getElementById(`novo-disp-desc${i}`).value = '';
       }
 
-      // Limpa a caixa de busca superior da aba TAGs
       const buscaDisp = document.getElementById('busca-edit-disp');
       if (buscaDisp) buscaDisp.value = '';
 
@@ -738,7 +728,7 @@
       document.getElementById('btn-salvar-disp').innerText = 'Salvar TAG';
       document.getElementById('btn-cancelar-disp').style.display = 'none';
     }
-    
+
     async function salvarDispositivo() {
       const nomeOriginal = document.getElementById('edit-disp-original').value;
       const dispositivo = document.getElementById('novo-disp-nome').value.trim().toUpperCase();
@@ -833,7 +823,6 @@
       processarFila();
     }
 
-    // --- VALIDAÇÃO BIDIRECIONAL ESTRITA (SÓ PERMITE SE ESTIVER LIVRE) ---
     function vincularDestinoBidirecional(nomeDestino, nomeOrigem, portaOrigem = '') {
       return new Promise((resolve) => {
         const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestino);
@@ -845,7 +834,6 @@
         const qtdPortas = Number(modDest.qtd);
         if (!dispDest.conexoes) dispDest.conexoes = {};
 
-        // 1. Se o destino tem apenas 1 porta (ex: transmissor)
         if (qtdPortas === 1) {
           const infoPorta = parsePortaModelo(modDest.descricoes[0] || 'Con 1');
           const labelPortaDest = infoPorta.nome;
@@ -871,7 +859,6 @@
           });
         }
 
-        // 2. Se o destino tem múltiplas portas, abre o Modal com botões selecionáveis
         const modal = document.getElementById('modal-porta');
         const lista = document.getElementById('modal-porta-lista');
         const origemFormatada = portaOrigem ? `${nomeOrigem} (${portaOrigem})` : nomeOrigem;
@@ -882,7 +869,7 @@
 
         for (let i = 0; i < qtdPortas; i++) {
           const infoPorta = parsePortaModelo(modDest.descricoes[i] || `Con ${i + 1}`);
-          const nomePorta = infoPorta.nome; // Nome limpo sem :IN ou :OUT
+          const nomePorta = infoPorta.nome;
           const iconeDir = infoPorta.isSuperior ? '⬆️' : '⬇️';
           const chavePorta = nomePorta.toUpperCase();
           const ocupante = (dispDest.conexoes[chavePorta] || '').trim().toUpperCase();
@@ -928,7 +915,6 @@
       });
     }
 
-    // --- FUNÇÃO BIDIRECIONAL: LIBERAR PORTA NO DESTINO AO DESCONECTAR ---
     function desvincularDestinoBidirecional(nomeDestinoAntigo, nomeOrigem) {
       const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === nomeDestinoAntigo);
       if (!dispDest || !dispDest.conexoes) return;
@@ -938,7 +924,7 @@
       );
       if (!chaveEncontrada) return;
 
-      if (confirm(`Deseja também liberar a porta "${chaveEncontrada}" da TAG "${nomeDestinoAntigo}" que estava ligado aqui?`)) {
+      if (confirm(`Deseja também liberar a porta "${chaveEncontrada}" da TAG "${nomeDestinoAntigo}" que estava ligada aqui?`)) {
         delete dispDest.conexoes[chaveEncontrada];
         enfileirarAcao({
           acao: 'editar_porta',
@@ -982,8 +968,54 @@
       preview.style.color = fonteBranca ? '#ffffff' : '#000000';
       preview.innerText = nomeMod ? `${nomeMod} (${hex})` : `EXEMPLO (${hex})`;
     }
-    
-    // --- TELA MODELOS ---
+
+    // --- SUB-TELA B: MODELOS ---
+    function buscarParaEditarMod() {
+      const termo = document.getElementById('busca-edit-mod').value.trim().toUpperCase();
+      const mod = db.modelos.find(m => m.modelo.trim().toUpperCase() === termo);
+      if (mod) prepararEdicaoMod(mod.modelo);
+    }
+
+    function limparBuscaEditMod() {
+      document.getElementById('busca-edit-mod').value = '';
+      cancelarEdicaoMod();
+    }
+
+    function montarOpcoesSelectCabo(idSelecionado = '') {
+      let html = '<option value="">Tipo Cabo (Padrão)</option>';
+      (db.tiposCabo || []).forEach(c => {
+        const sel = String(c.id) === String(idSelecionado) ? 'selected' : '';
+        html += `<option value="${c.id}" ${sel}>${c.id} - ${c.descricao}</option>`;
+      });
+      return html;
+    }
+
+    function gerarLinhasPortasModelo(tipoDir, dadosExistentes = null) {
+      const isSup = tipoDir === 'sup';
+      const inputQtd = document.getElementById(isSup ? 'qtd-mod-sup' : 'qtd-mod-inf');
+      const container = document.getElementById(isSup ? 'lista-inputs-sup' : 'lista-inputs-inf');
+      const qtd = Math.max(0, Math.min(60, Number(inputQtd.value) || 0));
+
+      const atuais = dadosExistentes || Array.from(container.querySelectorAll('.linha-porta-mod')).map(row => ({
+        nome: row.querySelector('.inp-porta-nome').value,
+        tipoCabo: row.querySelector('.sel-porta-cabo').value
+      }));
+
+      container.innerHTML = '';
+      for (let i = 0; i < qtd; i++) {
+        const item = atuais[i] || { nome: '', tipoCabo: '' };
+        const placeholder = isSup ? `Ex: TIN${qtd > 1 ? i + 1 : ''}` : `Ex: S${i + 1}`;
+
+        container.innerHTML += `
+          <div class="row linha-porta-mod" style="margin-bottom:6px;">
+            <input type="text" class="inp-porta-nome" value="${item.nome}" placeholder="${placeholder}" style="flex:1;" />
+            <select class="sel-porta-cabo" style="flex:1.2;">
+              ${montarOpcoesSelectCabo(item.tipoCabo)}
+            </select>
+          </div>`;
+      }
+    }
+
     function prepararEdicaoMod(modeloOriginal) {
       const mod = db.modelos.find(m => m.modelo === modeloOriginal);
       if (!mod) return;
@@ -1047,11 +1079,10 @@
       document.getElementById('btn-cancelar-mod').style.display = 'none';
     }
 
-
     function salvarModelo() {
       const modeloOriginal = document.getElementById('edit-mod-original').value;
       const modelo = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
-      
+
       const r = document.getElementById('rgb-r').value;
       const g = document.getElementById('rgb-g').value;
       const b = document.getElementById('rgb-b').value;
@@ -1063,7 +1094,6 @@
       const descricoes = [];
       let erroNomeVazio = false;
 
-      // Coleta as portas superiores
       document.querySelectorAll('#lista-inputs-sup .linha-porta-mod').forEach(row => {
         const nome = row.querySelector('.inp-porta-nome').value.trim().toUpperCase();
         const tipoCabo = row.querySelector('.sel-porta-cabo').value;
@@ -1071,7 +1101,6 @@
         else descricoes.push(`${nome}:IN:${tipoCabo}`);
       });
 
-      // Coleta as portas inferiores
       document.querySelectorAll('#lista-inputs-inf .linha-porta-mod').forEach(row => {
         const nome = row.querySelector('.inp-porta-nome').value.trim().toUpperCase();
         const tipoCabo = row.querySelector('.sel-porta-cabo').value;
@@ -1104,37 +1133,100 @@
       processarFila();
     }
 
-    // --- BUSCA NAS ABAS DE EDIÇÃO ---
-    function buscarParaEditarDisp() {
-      const termo = document.getElementById('busca-edit-disp').value.trim().toUpperCase();
-      const disp = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === termo);
-      if (disp) {
-        prepararEdicaoDisp(disp.dispositivo);
+    // --- SUB-TELA C: TIPOS DE CABOS ---
+    function atualizarPreviewCabo() {
+      const r = document.getElementById('cabo-r').value;
+      const g = document.getElementById('cabo-g').value;
+      const b = document.getElementById('cabo-b').value;
+      document.getElementById('val-cabo-r').innerText = r;
+      document.getElementById('val-cabo-g').innerText = g;
+      document.getElementById('val-cabo-b').innerText = b;
+
+      const hex = rgbParaHex(r, g, b);
+      document.getElementById('preview-cabo').style.background = hex;
+      document.getElementById('preview-cabo-texto').innerText = hex;
+    }
+
+    function prepararEdicaoCabo() {
+      const idSel = document.getElementById('select-edit-cabo').value;
+      if (!idSel) {
+        cancelarEdicaoCabo();
+        return;
       }
+      const cabo = (db.tiposCabo || []).find(c => String(c.id) === String(idSel));
+      if (!cabo) return;
+
+      document.getElementById('titulo-form-cabo').innerText = `Editando Cabo ${cabo.id}`;
+      document.getElementById('edit-cabo-original').value = cabo.id;
+      document.getElementById('novo-cabo-id').value = cabo.id;
+      document.getElementById('novo-cabo-desc').value = cabo.descricao;
+
+      const rgb = hexParaRgb(cabo.cor);
+      document.getElementById('cabo-r').value = rgb.r;
+      document.getElementById('cabo-g').value = rgb.g;
+      document.getElementById('cabo-b').value = rgb.b;
+      atualizarPreviewCabo();
+
+      document.getElementById('btn-salvar-cabo').innerText = 'Salvar Alterações';
+      document.getElementById('btn-cancelar-cabo').style.display = 'block';
     }
 
-    function limparBuscaEditDisp() {
-      document.getElementById('busca-edit-disp').value = '';
-      cancelarEdicaoDisp();
+    function cancelarEdicaoCabo() {
+      document.getElementById('titulo-form-cabo').innerText = 'Cadastrar Novo Tipo de Cabo';
+      document.getElementById('edit-cabo-original').value = '';
+      document.getElementById('novo-cabo-id').value = '';
+      document.getElementById('novo-cabo-desc').value = '';
+      document.getElementById('select-edit-cabo').value = '';
+
+      document.getElementById('cabo-r').value = 253;
+      document.getElementById('cabo-g').value = 126;
+      document.getElementById('cabo-b').value = 20;
+      atualizarPreviewCabo();
+
+      document.getElementById('btn-salvar-cabo').innerText = 'Salvar Tipo de Cabo';
+      document.getElementById('btn-cancelar-cabo').style.display = 'none';
     }
 
-    function buscarParaEditarMod() {
-      const termo = document.getElementById('busca-edit-mod').value.trim().toUpperCase();
-      const mod = db.modelos.find(m => m.modelo.trim().toUpperCase() === termo);
-      if (mod) {
-        prepararEdicaoMod(mod.modelo);
+    function salvarCabo() {
+      const idOriginal = document.getElementById('edit-cabo-original').value;
+      const id = document.getElementById('novo-cabo-id').value.trim();
+      const descricao = document.getElementById('novo-cabo-desc').value.trim();
+      const cor = rgbParaHex(
+        document.getElementById('cabo-r').value,
+        document.getElementById('cabo-g').value,
+        document.getElementById('cabo-b').value
+      );
+
+      if (!id || !descricao) return alert("Preencha o número (ID) e a descrição do cabo.");
+
+      if (!db.tiposCabo) db.tiposCabo = [];
+
+      if (idOriginal) {
+        const caboAntigo = db.tiposCabo.find(c => String(c.id) === String(idOriginal));
+        if (caboAntigo) {
+          caboAntigo.id = id;
+          caboAntigo.descricao = descricao;
+          caboAntigo.cor = cor;
+        }
+        enfileirarAcao({ acao: 'editar_cabo', idOriginal, id, descricao, cor });
+      } else {
+        db.tiposCabo.push({ id, descricao, cor });
+        enfileirarAcao({ acao: 'novo_cabo', id, descricao, cor });
       }
+
+      localStorage.setItem('db_cache', JSON.stringify(db));
+      cancelarEdicaoCabo();
+      atualizarListas();
+      processarFila();
     }
 
-    function limparBuscaEditMod() {
-      document.getElementById('busca-edit-mod').value = '';
-      cancelarEdicaoMod();
-    }
-    
-    // --- ATUALIZAÇÃO DAS LISTAS ---
+    // --- ATUALIZAÇÃO DE TODAS AS LISTAS ---
     function atualizarListas() {
       db.modelos.sort((a, b) => a.modelo.localeCompare(b.modelo, 'pt-BR', { numeric: true }));
       db.dispositivos.sort((a, b) => a.dispositivo.localeCompare(b.dispositivo, 'pt-BR', { numeric: true }));
+      if (db.tiposCabo) {
+        db.tiposCabo.sort((a, b) => Number(a.id) - Number(b.id));
+      }
 
       const selectMod = document.getElementById('novo-disp-modelo');
       const valorAtualSelect = selectMod ? selectMod.value : '';
@@ -1145,7 +1237,7 @@
 
       db.modelos.forEach(m => {
         if (selectMod) selectMod.innerHTML += `<option value="${m.modelo}">${m.modelo} (${m.qtd} con.)</option>`;
-        if (datalistMod) datalistMod.innerHTML += `<option value="${m.modelo}">${m.qtd} conexões (${m.descricoes.join(', ')})</option>`;
+        if (datalistMod) datalistMod.innerHTML += `<option value="${m.modelo}">${m.qtd} conexões</option>`;
       });
       if (selectMod) selectMod.value = valorAtualSelect;
 
@@ -1154,28 +1246,36 @@
         datalistDisp.innerHTML = '';
         db.dispositivos.forEach(d => {
           const textosDesc = (d.descricoes || []).filter(txt => txt && txt.trim() !== '').join(' | ');
-          const resumoBusca = textosDesc
-            ? `${d.modelo} - ${d.local} (${textosDesc})`
-            : `${d.modelo} - ${d.local}`;
-
+          const resumoBusca = textosDesc ? `${d.modelo} - ${d.local} (${textosDesc})` : `${d.modelo} - ${d.local}`;
           datalistDisp.innerHTML += `<option value="${d.dispositivo}">${resumoBusca}</option>`;
         });
       }
-    }
 
-    function abrirDoHistorico(nome) {
-      document.getElementById('busca').value = nome;
-      mudarAba('consultar');
-      buscarDispositivo();
+      const selCabo = document.getElementById('select-edit-cabo');
+      if (selCabo) {
+        const valCabo = selCabo.value;
+        selCabo.innerHTML = '<option value="">Selecione um cabo cadastrado ou crie novo abaixo...</option>';
+        (db.tiposCabo || []).forEach(c => {
+          selCabo.innerHTML += `<option value="${c.id}">${c.id} - ${c.descricao} (${c.cor})</option>`;
+        });
+        selCabo.value = valCabo;
+      }
     }
 
     window.addEventListener('online', processarFila);
     window.addEventListener('offline', atualizarStatusUI);
 
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const tagDaUrl = paramsUrl.get('tag');
+
+    if (tagDaUrl) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
     if (navigator.onLine && filaPendente.length > 0) {
       processarFila();
     } else {
-      carregarBanco();
+      carregarBanco(tagDaUrl);
     }
   </script>
 </body>
