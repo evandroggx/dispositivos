@@ -83,6 +83,13 @@
     let network = null;
 
     function iniciar() {
+      const paramsUrl = new URLSearchParams(window.location.search);
+      const tagDaUrl = paramsUrl.get('tag');
+      if (tagDaUrl) {
+        document.getElementById('filtro-tag').value = tagDaUrl.toUpperCase();
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
       if (db.dispositivos.length > 0) {
         popularFiltros();
         renderizarLegendaCabos();
@@ -301,19 +308,30 @@
         listaBase = db.dispositivos.filter(d => (d.local || '').trim().toUpperCase() === localFiltro);
       }
 
-      // 1. Cria os nós principais
+      // 1. Cria os nós principais (com destaque visual se for a TAG focada)
       listaBase.forEach(disp => {
         const id = disp.dispositivo.trim().toUpperCase();
         const mod = db.modelos.find(m => m.modelo.trim().toUpperCase() === disp.modelo.trim().toUpperCase());
         const cores = obterCoresModelo(mod);
+        const isFocada = (tagFoco && id === tagFoco);
 
         nodesMap.set(id, {
           id: id,
-          label: `${disp.dispositivo}`,
+          label: isFocada ? `★ ${disp.dispositivo} ★` : `${disp.dispositivo}`,
           shape: 'box',
-          color: { background: cores.bg, border: '#333333' },
-          font: { color: cores.font, size: 14, face: 'Arial', bold: true },
-          margin: 10
+          borderWidth: isFocada ? 4 : 1,
+          shadow: isFocada ? { enabled: true, color: 'rgba(0,0,0,0.45)', size: 12, x: 0, y: 4 } : false,
+          color: {
+            background: cores.bg,
+            border: isFocada ? '#000000' : '#333333'
+          },
+          font: {
+            color: cores.font,
+            size: isFocada ? 17 : 14,
+            face: 'Arial',
+            bold: true
+          },
+          margin: isFocada ? 14 : 10
         });
       });
 
