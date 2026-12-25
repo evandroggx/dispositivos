@@ -85,6 +85,16 @@
     .sugestao-item:active, .sugestao-item:hover { background: #e9ecef; }
     .sugestao-item strong { color: #0066cc; font-size: 15px; display: block; }
     .sugestao-item small { color: #555; font-size: 12px; display: block; margin-top: 2px; }
+    
+    /* Seletor de Cor RGB */
+    .rgb-box { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 10px; margin-top: 8px; }
+    .rgb-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; font-weight: bold; }
+    .rgb-row input[type="range"] { flex: 1; padding: 0; margin: 0; }
+    .rgb-val { width: 32px; text-align: right; font-family: monospace; }
+    .preview-cor-box {
+      margin-top: 10px; padding: 12px; border-radius: 6px; text-align: center;
+      font-weight: bold; font-size: 15px; border: 2px solid rgba(0,0,0,0.2);
+    }
   </style>
 </head>
 <body>
@@ -200,10 +210,41 @@
       <label id="titulo-form-mod">Cadastrar Novo Modelo</label>
       <input type="hidden" id="edit-mod-original" />
       <div class="row">
-        <input type="text" id="novo-mod-nome" placeholder="Nome do Modelo (ex: F2-JBSC-8)" />
+        <input type="text" id="novo-mod-nome" placeholder="Nome do Modelo (ex: F2-JBSC-8)" oninput="atualizarPreviewCor()" />
+      </div>
+
+      <!-- Seletor de Cor RGB + Cor da Fonte -->
+      <div class="rgb-box">
+        <label style="margin-bottom:8px;">Cor da Caixa na Topologia (RGB):</label>
+        <div class="rgb-row">
+          <span style="color:#dc3545; width:16px;">R</span>
+          <input type="range" id="rgb-r" min="0" max="255" value="0" oninput="atualizarPreviewCor()" />
+          <span class="rgb-val" id="val-r">0</span>
+        </div>
+        <div class="rgb-row">
+          <span style="color:#198754; width:16px;">G</span>
+          <input type="range" id="rgb-g" min="0" max="255" value="102" oninput="atualizarPreviewCor()" />
+          <span class="rgb-val" id="val-g">102</span>
+        </div>
+        <div class="rgb-row">
+          <span style="color:#0d6efd; width:16px;">B</span>
+          <input type="range" id="rgb-b" min="0" max="255" value="204" oninput="atualizarPreviewCor()" />
+          <span class="rgb-val" id="val-b">204</span>
+        </div>
+
+        <div class="row" style="margin-top:8px; margin-bottom:0;">
+          <select id="cor-fonte" onchange="atualizarPreviewCor()">
+            <option value="1">Texto Branco</option>
+            <option value="0">Texto Preto</option>
+          </select>
+        </div>
+
+        <div id="preview-cor" class="preview-cor-box" style="background:#0066cc; color:#ffffff;">
+          EXEMPLO DE TAG
+        </div>
       </div>
       
-      <label style="margin-top:8px;">⬆️ Conexões Superiores (Entradas / Trunk):</label>
+      <label style="margin-top:10px;">⬆️ Conexões Superiores (Entradas / Trunk):</label>
       <div class="row">
         <input type="text" id="novo-mod-sup" placeholder="Separadas por vírgula (ex: TIN) ou deixe vazio" />
       </div>
@@ -330,9 +371,18 @@
 
     function carregarBanco(dispositivoParaAbrir = null) {
       atualizarStatusUI();
+      
+      // Verifica se o usuário já está dentro de alguma outra tela
+      const emOutraTela = 
+        document.getElementById('tela-login').style.display !== 'none' ||
+        document.getElementById('tela-dispositivos').style.display !== 'none' ||
+        document.getElementById('tela-modelos').style.display !== 'none';
+
       if (db.dispositivos.length > 0) {
         document.getElementById('loading').style.display = 'none';
-        document.getElementById('tela-consultar').style.display = 'block';
+        if (!emOutraTela) {
+          document.getElementById('tela-consultar').style.display = 'block';
+        }
         atualizarListas();
       }
 
@@ -344,27 +394,33 @@
             localStorage.setItem('db_cache', JSON.stringify(db));
             document.getElementById('loading').style.display = 'none';
             atualizarListas();
+            
+            const aindaEmOutraTela = 
+              document.getElementById('tela-login').style.display !== 'none' ||
+              document.getElementById('tela-dispositivos').style.display !== 'none' ||
+              document.getElementById('tela-modelos').style.display !== 'none';
+
             if (dispositivoParaAbrir) {
               document.getElementById('busca').value = dispositivoParaAbrir;
               mudarAba('consultar');
               buscarDispositivo();
-            } else if (
-              document.getElementById('tela-login').style.display === 'none' &&
-              document.getElementById('tela-dispositivos').style.display === 'none' &&
-              document.getElementById('tela-modelos').style.display === 'none'
-            ) {
+            } else if (!aindaEmOutraTela) {
               document.getElementById('tela-consultar').style.display = 'block';
             }
             atualizarStatusUI();
           })
           .catch(() => {
             document.getElementById('loading').innerText = 'Modo offline ativo.';
-            document.getElementById('tela-consultar').style.display = 'block';
+            if (!emOutraTela) {
+              document.getElementById('tela-consultar').style.display = 'block';
+            }
             atualizarStatusUI();
           });
       } else {
         document.getElementById('loading').style.display = 'none';
-        document.getElementById('tela-consultar').style.display = 'block';
+        if (!emOutraTela) {
+          document.getElementById('tela-consultar').style.display = 'block';
+        }
       }
     }
 
@@ -621,6 +677,10 @@
         document.getElementById(`novo-disp-desc${i}`).value = '';
       }
 
+      // Limpa a caixa de busca superior da aba TAGs
+      const buscaDisp = document.getElementById('busca-edit-disp');
+      if (buscaDisp) buscaDisp.value = '';
+
       document.getElementById('container-campos-conexoes').innerHTML = '';
       document.getElementById('btn-salvar-disp').innerText = 'Salvar TAG';
       document.getElementById('btn-cancelar-disp').style.display = 'none';
@@ -836,6 +896,40 @@
       }
     }
 
+    // --- FUNÇÕES DE COR RGB <-> HEX ---
+    function rgbParaHex(r, g, b) {
+      const toHex = (n) => Number(n).toString(16).padStart(2, '0');
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toLowerCase();
+    }
+
+    function hexParaRgb(hex) {
+      const limpo = (hex || '#0066cc').replace('#', '');
+      if (limpo.length !== 6) return { r: 0, g: 102, b: 204 };
+      return {
+        r: parseInt(limpo.substring(0, 2), 16) || 0,
+        g: parseInt(limpo.substring(2, 4), 16) || 0,
+        b: parseInt(limpo.substring(4, 6), 16) || 0
+      };
+    }
+
+    function atualizarPreviewCor() {
+      const r = document.getElementById('rgb-r').value;
+      const g = document.getElementById('rgb-g').value;
+      const b = document.getElementById('rgb-b').value;
+      const fonteBranca = document.getElementById('cor-fonte').value === '1';
+      const nomeMod = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
+
+      document.getElementById('val-r').innerText = r;
+      document.getElementById('val-g').innerText = g;
+      document.getElementById('val-b').innerText = b;
+
+      const hex = rgbParaHex(r, g, b);
+      const preview = document.getElementById('preview-cor');
+      preview.style.background = hex;
+      preview.style.color = fonteBranca ? '#ffffff' : '#000000';
+      preview.innerText = nomeMod ? `${nomeMod} (${hex})` : `EXEMPLO (${hex})`;
+    }
+    
     // --- TELA MODELOS ---
     function prepararEdicaoMod(modeloOriginal) {
       const mod = db.modelos.find(m => m.modelo === modeloOriginal);
@@ -845,10 +939,19 @@
       document.getElementById('edit-mod-original').value = mod.modelo;
       document.getElementById('novo-mod-nome').value = mod.modelo;
 
+      // Lê a cor no formato "#6f42c1,1" e posiciona as barras RGB
+      const partesCor = (mod.cor || '#0066cc,1').split(',');
+      const rgb = hexParaRgb(partesCor[0]);
+      const flagFonte = (partesCor[1] || '1').trim() === '0' ? '0' : '1';
+
+      document.getElementById('rgb-r').value = rgb.r;
+      document.getElementById('rgb-g').value = rgb.g;
+      document.getElementById('rgb-b').value = rgb.b;
+      document.getElementById('cor-fonte').value = flagFonte;
+      atualizarPreviewCor();
+
       const listaSup = [];
       const listaInf = [];
-
-      // Separa automaticamente as portas existentes entre Superiores e Inferiores
       (mod.descricoes || []).forEach(desc => {
         const info = parsePortaModelo(desc);
         if (info.isSuperior) {
@@ -872,6 +975,17 @@
       document.getElementById('novo-mod-nome').value = '';
       document.getElementById('novo-mod-sup').value = '';
       document.getElementById('novo-mod-inf').value = '';
+
+      // Reseta para o azul padrão (#0066cc,1)
+      document.getElementById('rgb-r').value = 0;
+      document.getElementById('rgb-g').value = 102;
+      document.getElementById('rgb-b').value = 204;
+      document.getElementById('cor-fonte').value = '1';
+      atualizarPreviewCor();
+
+      const buscaMod = document.getElementById('busca-edit-mod');
+      if (buscaMod) buscaMod.value = '';
+
       document.getElementById('btn-salvar-mod').innerText = 'Salvar Modelo';
       document.getElementById('btn-cancelar-mod').style.display = 'none';
     }
@@ -880,13 +994,18 @@
       const modeloOriginal = document.getElementById('edit-mod-original').value;
       const modelo = document.getElementById('novo-mod-nome').value.trim().toUpperCase();
       
+      const r = document.getElementById('rgb-r').value;
+      const g = document.getElementById('rgb-g').value;
+      const b = document.getElementById('rgb-b').value;
+      const flagFonte = document.getElementById('cor-fonte').value;
+      const cor = `${rgbParaHex(r, g, b)},${flagFonte}`; // Ex: "#6f42c1,1"
+
       const textoSup = document.getElementById('novo-mod-sup').value.trim();
       const textoInf = document.getElementById('novo-mod-inf').value.trim();
 
       if (!modelo) return alert("Preencha o nome do modelo.");
       if (!textoSup && !textoInf) return alert("Informe pelo menos uma conexão superior ou inferior.");
 
-      // Monta a lista formatada com :IN e :OUT e calcula a quantidade total automaticamente
       const descricoes = [];
       if (textoSup) {
         textoSup.split(',').forEach(s => {
@@ -907,13 +1026,14 @@
         const modAntigo = db.modelos.find(m => m.modelo === modeloOriginal);
         if (modAntigo) {
           modAntigo.modelo = modelo;
+          modAntigo.cor = cor;
           modAntigo.qtd = qtd;
           modAntigo.descricoes = descricoes;
         }
-        enfileirarAcao({ acao: 'editar_modelo', modeloOriginal, modelo, qtd, descricoes });
+        enfileirarAcao({ acao: 'editar_modelo', modeloOriginal, modelo, cor, qtd, descricoes });
       } else {
-        db.modelos.push({ modelo, qtd, descricoes });
-        enfileirarAcao({ acao: 'novo_modelo', modelo, qtd, descricoes });
+        db.modelos.push({ modelo, cor, qtd, descricoes });
+        enfileirarAcao({ acao: 'novo_modelo', modelo, cor, qtd, descricoes });
       }
 
       localStorage.setItem('db_cache', JSON.stringify(db));
