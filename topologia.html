@@ -137,7 +137,6 @@
       const tagFoco = document.getElementById('filtro-tag').value.trim().toUpperCase();
       const modoLayout = document.getElementById('modo-layout').value;
 
-      // Define o símbolo da conexão conforme o modo de exibição
       let simboloSeta = '↓';
       if (modoLayout === 'LR') simboloSeta = '→';
       if (modoLayout === 'TEIA') simboloSeta = '↔';
@@ -149,35 +148,32 @@
       // Filtra dispositivos baseados na escolha do usuário
       let listaBase = db.dispositivos;
       if (tagFoco) {
-        const principal = db.dispositivos.find(d => d.dispositivo.toUpperCase() === tagFoco);
+        const principal = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === tagFoco);
         if (principal) {
-          const vizinhos = new Set([principal.dispositivo.toUpperCase()]);
-          Object.values(principal.conexoes || {}).forEach(v => { if (v) vizinhos.add(v.toUpperCase()); });
+          const vizinhos = new Set([principal.dispositivo.trim().toUpperCase()]);
+          Object.values(principal.conexoes || {}).forEach(v => { if (v) vizinhos.add(v.trim().toUpperCase()); });
           db.dispositivos.forEach(d => {
-            if (Object.values(d.conexoes || {}).some(v => v.toUpperCase() === tagFoco)) {
-              vizinhos.add(d.dispositivo.toUpperCase());
+            if (Object.values(d.conexoes || {}).some(v => v.trim().toUpperCase() === tagFoco)) {
+              vizinhos.add(d.dispositivo.trim().toUpperCase());
             }
           });
-          listaBase = db.dispositivos.filter(d => vizinhos.has(d.dispositivo.toUpperCase()));
+          listaBase = db.dispositivos.filter(d => vizinhos.has(d.dispositivo.trim().toUpperCase()));
         }
       } else if (localFiltro) {
-        listaBase = db.dispositivos.filter(d => (d.local || '').toUpperCase() === localFiltro);
+        listaBase = db.dispositivos.filter(d => (d.local || '').trim().toUpperCase() === localFiltro);
       }
 
-      // 1. Cria os nós (todos como caixa, aplicando a cor e fonte definidas no Modelo)
+      // 1. Cria os nós principais
       listaBase.forEach(disp => {
-        const id = disp.dispositivo.toUpperCase();
-        const mod = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
+        const id = disp.dispositivo.trim().toUpperCase();
+        const mod = db.modelos.find(m => m.modelo.trim().toUpperCase() === disp.modelo.trim().toUpperCase());
         const cores = obterCoresModelo(mod);
 
         nodesMap.set(id, {
           id: id,
           label: `${disp.dispositivo}`,
           shape: 'box',
-          color: {
-            background: cores.bg,
-            border: '#333333'
-          },
+          color: { background: cores.bg, border: '#333333' },
           font: { color: cores.font, size: 14, face: 'Arial', bold: true },
           margin: 10
         });
@@ -185,8 +181,8 @@
 
       // 2. Cria as linhas respeitando a hierarquia (Superior -> Inferior)
       listaBase.forEach(disp => {
-        const origem = disp.dispositivo.toUpperCase();
-        const modOrigem = db.modelos.find(m => m.modelo.toUpperCase() === disp.modelo.toUpperCase());
+        const origem = disp.dispositivo.trim().toUpperCase();
+        const modOrigem = db.modelos.find(m => m.modelo.trim().toUpperCase() === disp.modelo.trim().toUpperCase());
         const descOrigem = modOrigem ? modOrigem.descricoes : [];
         const conexoes = disp.conexoes || {};
 
@@ -194,15 +190,14 @@
           const destino = (conexoes[portaOrigem] || '').trim().toUpperCase();
           if (!destino) return;
 
-          // Verifica se esta porta de origem é Superior (:IN) ou Inferior (:OUT)
           const itemDesc = descOrigem.find(d => parsePortaModelo(d).nome.toUpperCase() === portaOrigem);
           const isPortaSuperior = itemDesc ? parsePortaModelo(itemDesc).isSuperior : false;
 
-          // Cria nó secundário se o destino não estava no filtro atual (mantendo a cor do modelo dele)
+          // Cria nó secundário se o destino não estava no filtro atual
           if (!nodesMap.has(destino)) {
-            const dispDest = db.dispositivos.find(d => d.dispositivo.toUpperCase() === destino);
+            const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === destino);
             if (dispDest) {
-              const modDest = db.modelos.find(m => m.modelo.toUpperCase() === dispDest.modelo.toUpperCase());
+              const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDest.modelo.trim().toUpperCase());
               const coresDest = obterCoresModelo(modDest);
               nodesMap.set(destino, {
                 id: destino,
@@ -224,16 +219,14 @@
             }
           }
 
-          // Descobre a porta correspondente no destino (se houver vínculo bidirecional)
-          const dispDestObj = db.dispositivos.find(d => d.dispositivo.toUpperCase() === destino);
+          const dispDestObj = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === destino);
           let portaDestino = '';
           if (dispDestObj && dispDestObj.conexoes) {
             portaDestino = Object.keys(dispDestObj.conexoes).find(
-              k => (dispDestObj.conexoes[k] || '').toUpperCase() === origem
+              k => (dispDestObj.conexoes[k] || '').trim().toUpperCase() === origem
             ) || '';
           }
 
-          // Define quem fica em cima/esquerda (noPai) e quem fica embaixo/direita (noFilho)
           const noPai = isPortaSuperior ? destino : origem;
           const noFilho = isPortaSuperior ? origem : destino;
           const portaPai = isPortaSuperior ? portaDestino : portaOrigem;
@@ -260,6 +253,52 @@
         });
       });
 
+      // 3. CALCULA O DEGRAU EXATO (Pai + 1) PARA CADA DISPOSITIVO
+      const todosIds = Array.from(nodesMap.keys());
+      const filhosPorPai = {};
+      const temPai = new Set();
+
+      todosIds.forEach(id => { filhosPorPai[id] = []; });
+      edges.forEach(e => {
+        if (filhosPorPai[e.from]) {
+          filhosPorPai[e.from].push(e.to);
+          temPai.add(e.to);
+        }
+      });
+
+      // Nós raiz são os que estão no topo (não têm nenhum superior conectado acima deles)
+      const raizes = todosIds.filter(id => !temPai.has(id));
+      const niveis = {};
+      const fila = [];
+
+      // Se houver ciclo fechado sem raiz, usa o primeiro nó como nível 0
+      (raizes.length > 0 ? raizes : [todosIds[0]]).forEach(r => {
+        if (r) {
+          niveis[r] = 0;
+          fila.push(r);
+        }
+      });
+
+      // Propaga o nível: cada filho recebe exatamente (nível do pai + 1)
+      while (fila.length > 0) {
+        const atual = fila.shift();
+        const nivelAtual = niveis[atual];
+
+        (filhosPorPai[atual] || []).forEach(filho => {
+          const novoNivel = nivelAtual + 1;
+          // Se ainda não tem nível ou encontrou um caminho mais profundo (ex: cascata 100.CJF.201 -> 100.CJF.202)
+          if ((niveis[filho] === undefined || novoNivel > niveis[filho]) && novoNivel < 50) {
+            niveis[filho] = novoNivel;
+            fila.push(filho);
+          }
+        });
+      }
+
+      // Aplica o degrau calculado em cada nó
+      nodesMap.forEach((node, id) => {
+        node.level = niveis[id] !== undefined ? niveis[id] : 0;
+      });
+
       const container = document.getElementById('rede-container');
       const data = {
         nodes: new vis.DataSet(Array.from(nodesMap.values())),
@@ -280,8 +319,8 @@
         options.layout = {
           hierarchical: {
             enabled: true,
-            direction: modoLayout, // 'UD' (Cima->Baixo) ou 'LR' (Esquerda->Direita)
-            sortMethod: 'directed',
+            direction: modoLayout,
+            sortMethod: 'hubsize', // Obedece estritamente ao node.level calculado acima
             levelSeparation: modoLayout === 'LR' ? 180 : 130,
             nodeSpacing: 140,
             treeSpacing: 170
