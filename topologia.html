@@ -4,41 +4,40 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Topologia de TAGs</title>
-  <script src="./vis-network.min.js"></script> 
+  <script src="./vis-network.min.js"></script>
   <style>
-     body, html {
+    body, html {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh; /* Usa a altura dinâmica real da tela do celular/PC */
+      height: 100dvh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       font-family: Arial, sans-serif;
       background: #f4f6f9;
     }
+
     .header { background: #0066cc; color: white; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
     .header h2 { margin: 0; font-size: 16px; }
     .btn-voltar { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4); padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: bold; }
     
     .toolbar { background: #fff; padding: 10px; border-bottom: 1px solid #ddd; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .toolbar select, .toolbar input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; flex: 1; min-width: 130px; }
+    .toolbar select, .toolbar input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; flex: 1; min-width: 120px; }
     .toolbar button { padding: 8px 12px; background: #e9ecef; border: 1px solid #ccc; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
-    #area-mapa {
-      flex: 1;
-      position: relative;
-      width: 100%;
-      min-height: 0; /* Impede que o flex estoure a altura */
-    }
-    #rede-container {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-    }
-    .legenda { position: absolute; bottom: 12px; left: 12px; background: rgba(255,255,255,0.92); padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 11px; pointer-events: none; }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+    
+    #area-mapa { flex: 1; position: relative; width: 100%; min-height: 0; }
+    #rede-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+
+    .legenda { position: absolute; bottom: 12px; left: 12px; background: rgba(255,255,255,0.94); padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 11px; pointer-events: none; z-index: 100; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+    .cabo-dropdown { position: relative; display: inline-block; }
+    .btn-cabo-drop { padding: 8px 12px; background: #fff; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 6px; color: #222; }
+    .cabo-menu { position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 8px; min-width: 210px; max-height: 260px; overflow-y: auto; z-index: 2000; box-shadow: 0 4px 12px rgba(0,0,0,0.18); margin-top: 4px; }
+    .cabo-opcao { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+    .cabo-opcao:last-child { border-bottom: none; }
+    .cabo-opcao input[type="checkbox"] { width: 16px; height: 16px; flex: none; margin: 0; }
   </style>
 </head>
 <body>
@@ -49,7 +48,7 @@
   </div>
 
   <div class="toolbar">
-    <select id="modo-layout" onchange="desenharTopologia()" style="max-width: 160px; font-weight: bold;">
+    <select id="modo-layout" onchange="desenharTopologia()" style="max-width: 155px; font-weight: bold;">
       <option value="UD">Árvore (Vertical)</option>
       <option value="LR">Horizontal (Esq → Dir)</option>
       <option value="TEIA">Teia (Livre)</option>
@@ -57,6 +56,14 @@
     <select id="filtro-local" onchange="desenharTopologia()">
       <option value="">Todos os Locais</option>
     </select>
+
+    <div class="cabo-dropdown">
+      <button type="button" class="btn-cabo-drop" onclick="toggleMenuCabos()">
+        <span id="txt-btn-cabos">Cabos: Todos</span> ▾
+      </button>
+      <div id="menu-filtro-cabos" class="cabo-menu" style="display:none;"></div>
+    </div>
+
     <input type="text" id="filtro-tag" list="lista-tags-topo" placeholder="Focar na TAG (ex: CJF100)" oninput="desenharTopologia()" />
     <datalist id="lista-tags-topo"></datalist>
     <button onclick="limparFiltros()">Mostrar Tudo</button>
@@ -64,18 +71,20 @@
 
   <div id="area-mapa">
     <div id="rede-container"></div>
+    <div id="legenda-cabos" class="legenda"></div>
   </div>
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxoGFV97MvaGKqTsjbORCDs2ImJ07Qa7pmMOwRUdNYFTqPhDgsCFI0SpXDlUPyPsOg0JQ/exec";
 
-    // Aproveita imediatamente o banco que o index.html já salvou offline
-    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [] };
+    let db = JSON.parse(localStorage.getItem('db_cache')) || { dispositivos: [], modelos: [], tiposCabo: [] };
+    let cabosSelecionados = new Set();
     let network = null;
 
     function iniciar() {
       if (db.dispositivos.length > 0) {
         popularFiltros();
+        renderizarLegendaCabos();
         desenharTopologia();
       }
       if (navigator.onLine) {
@@ -85,9 +94,36 @@
             db = dados;
             localStorage.setItem('db_cache', JSON.stringify(db));
             popularFiltros();
+            renderizarLegendaCabos();
             desenharTopologia();
           });
       }
+    }
+
+    function toggleMenuCabos() {
+      const menu = document.getElementById('menu-filtro-cabos');
+      menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.cabo-dropdown')) {
+        const menu = document.getElementById('menu-filtro-cabos');
+        if (menu) menu.style.display = 'none';
+      }
+    });
+
+    function renderizarLegendaCabos() {
+      const divLeg = document.getElementById('legenda-cabos');
+      if (!divLeg) return;
+      const cabos = db.tiposCabo || [];
+      if (cabos.length === 0) {
+        divLeg.style.display = 'none';
+        return;
+      }
+      divLeg.style.display = 'block';
+      divLeg.innerHTML = '<strong>Tipos de Cabo:</strong>' + cabos.map(c =>
+        `<div style="margin-top:3px;"><span class="dot" style="background:${c.cor};"></span>${c.id} - ${c.descricao}</div>`
+      ).join('');
     }
 
     function popularFiltros() {
@@ -109,15 +145,85 @@
         .forEach(d => {
           datalist.innerHTML += `<option value="${d.dispositivo}">${d.modelo} - ${d.local}</option>`;
         });
+
+      const menuCabos = document.getElementById('menu-filtro-cabos');
+      const cabos = db.tiposCabo || [];
+      
+      if (cabosSelecionados.size === 0 && cabos.length > 0) {
+        cabos.forEach(c => cabosSelecionados.add(String(c.id).trim()));
+        cabosSelecionados.add('PADRAO');
+      }
+
+      menuCabos.innerHTML = `
+        <div style="display:flex; gap:6px; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid #ddd;">
+          <button type="button" style="flex:1; padding:4px; font-size:11px;" onclick="marcarTodosCabos(true)">Marcar Todos</button>
+          <button type="button" style="flex:1; padding:4px; font-size:11px;" onclick="marcarTodosCabos(false)">Desmarcar</button>
+        </div>
+      `;
+
+      cabos.forEach(c => {
+        const idStr = String(c.id).trim();
+        const checked = cabosSelecionados.has(idStr) ? 'checked' : '';
+        menuCabos.innerHTML += `
+          <label class="cabo-opcao">
+            <input type="checkbox" value="${idStr}" ${checked} onchange="aoAlterarCheckboxCabo(this)" />
+            <span class="dot" style="background:${c.cor}; flex:none;"></span>
+            <span>${c.id} - ${c.descricao}</span>
+          </label>`;
+      });
+
+      const checkedPadrao = cabosSelecionados.has('PADRAO') ? 'checked' : '';
+      menuCabos.innerHTML += `
+        <label class="cabo-opcao">
+          <input type="checkbox" value="PADRAO" ${checkedPadrao} onchange="aoAlterarCheckboxCabo(this)" />
+          <span class="dot" style="background:#555555; flex:none;"></span>
+          <span>Sem tipo definido</span>
+        </label>`;
+
+      atualizarTextoBotaoCabos();
+    }
+
+    function aoAlterarCheckboxCabo(checkbox) {
+      if (checkbox.checked) {
+        cabosSelecionados.add(checkbox.value);
+      } else {
+        cabosSelecionados.delete(checkbox.value);
+      }
+      atualizarTextoBotaoCabos();
+      desenharTopologia();
+    }
+
+    function marcarTodosCabos(marcar) {
+      const checkboxes = document.querySelectorAll('#menu-filtro-cabos input[type="checkbox"]');
+      cabosSelecionados.clear();
+      checkboxes.forEach(cb => {
+        cb.checked = marcar;
+        if (marcar) cabosSelecionados.add(cb.value);
+      });
+      atualizarTextoBotaoCabos();
+      desenharTopologia();
+    }
+
+    function atualizarTextoBotaoCabos() {
+      const totalOpcoes = (db.tiposCabo ? db.tiposCabo.length : 0) + 1;
+      const btnTxt = document.getElementById('txt-btn-cabos');
+      if (!btnTxt) return;
+
+      if (cabosSelecionados.size === totalOpcoes) {
+        btnTxt.innerText = 'Cabos: Todos';
+      } else if (cabosSelecionados.size === 0) {
+        btnTxt.innerText = 'Cabos: Nenhum';
+      } else {
+        btnTxt.innerText = `Cabos: ${cabosSelecionados.size} sel.`;
+      }
     }
 
     function limparFiltros() {
       document.getElementById('filtro-local').value = '';
       document.getElementById('filtro-tag').value = '';
-      desenharTopologia();
+      marcarTodosCabos(true);
     }
 
-    // Helper que lê o nome da porta e identifica se é Superior (IN) ou Inferior (OUT)
     function parsePortaModelo(textoBruto) {
       const partes = String(textoBruto || '').split(':');
       const nome = partes[0].trim();
@@ -130,19 +236,19 @@
       };
     }
 
+    function obterCoresModelo(mod) {
+      const partes = (mod && mod.cor ? String(mod.cor) : '#0066cc,1').split(',');
+      const bg = partes[0].trim() || '#0066cc';
+      const font = (partes[1] || '1').trim() === '0' ? '#000000' : '#ffffff';
+      return { bg, font };
+    }
+
     function obterCorCabo(idCabo) {
       if (!idCabo || !db.tiposCabo) return '#555555';
       const cabo = db.tiposCabo.find(c => String(c.id).trim() === String(idCabo).trim());
       return cabo && cabo.cor ? cabo.cor : '#555555';
     }
-    
-    function obterCoresModelo(mod) {
-      const partes = (mod && mod.cor ? mod.cor : '#0066cc,1').split(',');
-      const bg = partes[0].trim() || '#0066cc';
-      const font = (partes[1] || '1').trim() === '0' ? '#000000' : '#ffffff';
-      return { bg, font };
-    }
-    
+
     function desenharTopologia() {
       const localFiltro = document.getElementById('filtro-local').value.trim().toUpperCase();
       const tagFoco = document.getElementById('filtro-tag').value.trim().toUpperCase();
@@ -189,7 +295,7 @@
         });
       });
 
-      // 2. Cria as linhas com a cor do cabo e respeitando a hierarquia
+      // 2. Cria as linhas filtrando pelos Tipos de Cabo marcados
       listaBase.forEach(disp => {
         const origem = disp.dispositivo.trim().toUpperCase();
         const modOrigem = db.modelos.find(m => m.modelo.trim().toUpperCase() === disp.modelo.trim().toUpperCase());
@@ -205,15 +311,32 @@
           const isPortaSuperior = infoPortaOrigem.isSuperior;
           let idCaboLinha = infoPortaOrigem.tipoCabo;
 
-          // Cria nó secundário se o destino não estava no filtro atual
+          const dispDestObj = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === destino);
+          let portaDestino = '';
+          if (dispDestObj && dispDestObj.conexoes) {
+            portaDestino = Object.keys(dispDestObj.conexoes).find(
+              k => (dispDestObj.conexoes[k] || '').trim().toUpperCase() === origem
+            ) || '';
+          }
+
+          if (!idCaboLinha && dispDestObj && portaDestino) {
+            const modDestObj = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDestObj.modelo.trim().toUpperCase());
+            const itemDescDest = (modDestObj ? modDestObj.descricoes : []).find(d => parsePortaModelo(d).nome.toUpperCase() === portaDestino);
+            if (itemDescDest) idCaboLinha = parsePortaModelo(itemDescDest).tipoCabo;
+          }
+
+          const chaveFiltroCabo = idCaboLinha ? String(idCaboLinha).trim() : 'PADRAO';
+          if (cabosSelecionados.size > 0 || document.querySelectorAll('#menu-filtro-cabos input').length > 0) {
+            if (!cabosSelecionados.has(chaveFiltroCabo)) return;
+          }
+
           if (!nodesMap.has(destino)) {
-            const dispDest = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === destino);
-            if (dispDest) {
-              const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDest.modelo.trim().toUpperCase());
+            if (dispDestObj) {
+              const modDest = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDestObj.modelo.trim().toUpperCase());
               const coresDest = obterCoresModelo(modDest);
               nodesMap.set(destino, {
                 id: destino,
-                label: `${dispDest.dispositivo}`,
+                label: `${dispDestObj.dispositivo}`,
                 shape: 'box',
                 color: { background: coresDest.bg, border: '#333333' },
                 font: { color: coresDest.font, size: 13, face: 'Arial', bold: true },
@@ -231,23 +354,7 @@
             }
           }
 
-          const dispDestObj = db.dispositivos.find(d => d.dispositivo.trim().toUpperCase() === destino);
-          let portaDestino = '';
-          if (dispDestObj && dispDestObj.conexoes) {
-            portaDestino = Object.keys(dispDestObj.conexoes).find(
-              k => (dispDestObj.conexoes[k] || '').trim().toUpperCase() === origem
-            ) || '';
-          }
-
-          // Se a porta de origem não tinha tipo de cabo definido, tenta pegar da porta de destino
-          if (!idCaboLinha && dispDestObj && portaDestino) {
-            const modDestObj = db.modelos.find(m => m.modelo.trim().toUpperCase() === dispDestObj.modelo.trim().toUpperCase());
-            const itemDescDest = (modDestObj ? modDestObj.descricoes : []).find(d => parsePortaModelo(d).nome.toUpperCase() === portaDestino);
-            if (itemDescDest) idCaboLinha = parsePortaModelo(itemDescDest).tipoCabo;
-          }
-
           const corDaLinha = obterCorCabo(idCaboLinha);
-
           const noPai = isPortaSuperior ? destino : origem;
           const noFilho = isPortaSuperior ? origem : destino;
           const portaPai = isPortaSuperior ? portaDestino : portaOrigem;
@@ -274,7 +381,7 @@
         });
       });
 
-      // 3. Calcula o degrau exato (Pai + 1) para cada dispositivo
+      // 3. Calcula o degrau exato (Pai + 1)
       const todosIds = Array.from(nodesMap.keys());
       const filhosPorPai = {};
       const temPai = new Set();
@@ -354,6 +461,7 @@
         }
       });
     }
+
     iniciar();
   </script>
 </body>
