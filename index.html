@@ -245,10 +245,9 @@
     <div id="sub-edicao-cabos" style="display:none;">
       <div class="box">
         <label>Buscar Cabo para Editar:</label>
-        <div class="row" style="margin-bottom:0;">
-          <select id="select-edit-cabo" onchange="prepararEdicaoCabo()">
-            <option value="">Selecione um cabo cadastrado ou crie novo abaixo...</option>
-          </select>
+        <div class="row">
+          <input type="number" id="novo-cabo-id" placeholder="ID Auto" readonly style="max-width:95px; background:#e9ecef; font-weight:bold; text-align:center;" />
+          <input type="text" id="novo-cabo-desc" placeholder="Descrição (ex: Rede FF)" />
         </div>
       </div>
 
@@ -462,11 +461,24 @@
       });
     }
 
+    function obterProximoIdCabo() {
+      const idsExistentes = new Set((db.tiposCabo || []).map(c => Number(c.id)));
+      let proximo = 1;
+      while (idsExistentes.has(proximo)) {
+        proximo++;
+      }
+      return proximo;
+    }
+
     function alternarSubEdicao() {
       const escolha = document.getElementById('seletor-sub-edicao').value;
       document.getElementById('sub-edicao-tags').style.display = (escolha === 'tags') ? 'block' : 'none';
       document.getElementById('sub-edicao-modelos').style.display = (escolha === 'modelos') ? 'block' : 'none';
       document.getElementById('sub-edicao-cabos').style.display = (escolha === 'cabos') ? 'block' : 'none';
+
+      if (escolha === 'cabos' && !document.getElementById('edit-cabo-original').value) {
+        document.getElementById('novo-cabo-id').value = obterProximoIdCabo();
+      }
     }
 
     function parsePortaModelo(textoBruto) {
@@ -738,6 +750,15 @@
 
       if (!dispositivo || !modelo) return alert("Preencha a TAG e escolha o modelo.");
 
+      // Bloqueia cadastro ou renomeação para uma TAG que já existe
+      const tagJaExiste = db.dispositivos.some(d =>
+        d.dispositivo.trim().toUpperCase() === dispositivo &&
+        d.dispositivo.trim().toUpperCase() !== nomeOriginal.trim().toUpperCase()
+      );
+      if (tagJaExiste) {
+        return alert(`🚫 A TAG "${dispositivo}" já está cadastrada na base! Use a busca acima para editá-la.`);
+      }
+      
       const inputsCon = Array.from(document.querySelectorAll('.input-conexao-form'));
       const dispAntigo = nomeOriginal ? db.dispositivos.find(d => d.dispositivo === nomeOriginal) : null;
       const conexoesFinais = dispAntigo && dispAntigo.conexoes ? { ...dispAntigo.conexoes } : {};
@@ -1091,6 +1112,15 @@
 
       if (!modelo) return alert("Preencha o nome do modelo.");
 
+      // Bloqueia cadastro ou renomeação para um Modelo que já existe
+      const modeloJaExiste = db.modelos.some(m =>
+        m.modelo.trim().toUpperCase() === modelo &&
+        m.modelo.trim().toUpperCase() !== modeloOriginal.trim().toUpperCase()
+      );
+      if (modeloJaExiste) {
+        return alert(`🚫 O Modelo "${modelo}" já está cadastrado na base! Use a busca acima para editá-lo.`);
+      }
+      
       const descricoes = [];
       let erroNomeVazio = false;
 
@@ -1174,7 +1204,7 @@
     function cancelarEdicaoCabo() {
       document.getElementById('titulo-form-cabo').innerText = 'Cadastrar Novo Tipo de Cabo';
       document.getElementById('edit-cabo-original').value = '';
-      document.getElementById('novo-cabo-id').value = '';
+      document.getElementById('novo-cabo-id').value = obterProximoIdCabo();
       document.getElementById('novo-cabo-desc').value = '';
       document.getElementById('select-edit-cabo').value = '';
 
@@ -1187,9 +1217,10 @@
       document.getElementById('btn-cancelar-cabo').style.display = 'none';
     }
 
+
     function salvarCabo() {
       const idOriginal = document.getElementById('edit-cabo-original').value;
-      const id = document.getElementById('novo-cabo-id').value.trim();
+      const id = idOriginal ? idOriginal : String(obterProximoIdCabo());
       const descricao = document.getElementById('novo-cabo-desc').value.trim();
       const cor = rgbParaHex(
         document.getElementById('cabo-r').value,
@@ -1197,14 +1228,13 @@
         document.getElementById('cabo-b').value
       );
 
-      if (!id || !descricao) return alert("Preencha o número (ID) e a descrição do cabo.");
+      if (!descricao) return alert("Preencha a descrição do cabo.");
 
       if (!db.tiposCabo) db.tiposCabo = [];
 
       if (idOriginal) {
         const caboAntigo = db.tiposCabo.find(c => String(c.id) === String(idOriginal));
         if (caboAntigo) {
-          caboAntigo.id = id;
           caboAntigo.descricao = descricao;
           caboAntigo.cor = cor;
         }
@@ -1259,6 +1289,13 @@
           selCabo.innerHTML += `<option value="${c.id}">${c.id} - ${c.descricao} (${c.cor})</option>`;
         });
         selCabo.value = valCabo;
+      }
+
+      // Atualiza automaticamente o próximo ID disponível se não estiver editando um cabo existente
+      const editCaboOrig = document.getElementById('edit-cabo-original');
+      const inputCaboId = document.getElementById('novo-cabo-id');
+      if (editCaboOrig && inputCaboId && !editCaboOrig.value) {
+        inputCaboId.value = obterProximoIdCabo();
       }
     }
 
